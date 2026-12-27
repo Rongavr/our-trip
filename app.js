@@ -16,14 +16,14 @@ const SKY=[[-16,'#060b22,#101a45 34%,#2a3470 62%'],[-7,'#121b4d,#3b3a7e 34%,#a05
 $('sky').innerHTML=SKY.map(s=>`<i style="background:linear-gradient(${s[1]});opacity:0"></i>`).join('');const skies=[...$('sky').children];
 const WMO=c=>c===0?'בהיר':c<=2?'מעונן חלקית':c===3?'מעונן':c<=48?'ערפל':c<=67||c>=80&&c<=82?'גשם':c<=77||c===85||c===86?'שלג':'סופת רעמים',isWet=c=>c>=51&&c<=67||c>=80&&c<=82||c>=95;
 
-let T,pages,TRY=[],LOC,EV,FLY,N,W,H,di=0,pick='now',moment=-1,demo=null,L={},wx={};
+let T,pages,OFF=0,TRY=[],LOC,EV,FLY,N,W,H,di=0,pick='now',moment=-1,demo=null,L={},wx={};
 const clk={x:1050,v:0,t:1050},lensX={x:0,v:0,t:0},car={x:0,v:0},pop={x:0,v:0,t:0};
 let drag=null,hot=null,base=1050,lastP=0,slow=0,frames=0;
 const spring=(o,k,c,dt)=>{for(let i=0,n=Math.ceil(dt/.008),h=dt/n;i<n;i++){o.v+=(-k*(o.x-o.t)-c*o.v)*h;o.x+=o.v*h}return Math.abs(o.x-o.t)>.05||Math.abs(o.v)>.5};
 const hotel=d=>T.hotels[d.h];
 
 function prep(){T.days.forEach((d,i)=>{const p=T.days[i-1],h=hotel(d),k=d.d.slice(5);d.to=LOC[d.r.at(-1)||'']||LOC[''];d.from=p?p.to:d.to;d.bio=T.scenes[d.r.at(-1)||'']||'city';
-  if(i===1||i===42)d.from=d.to; // these mornings are in the air
+  if(i-OFF===1||i-OFF===42)d.from=d.to; // these mornings are in the air
   for(let m=1;m<1440;m++){const a=sun(d,m-1),b=sun(d,m);if(a<-.8&&b>=-.8)d.rise=m;if(a>=-.8&&b<-.8)d.set=m}
   const l=(EV[k]||[]).map(e=>({m:mm(e[0]),t:e[1]})),ph=p&&T.hotels[p.h];
   if(ph?.o&&p.h!==d.h&&!l.length)l.push({m:mm(ph.o),t:'יציאה מהחדר'});
@@ -36,12 +36,12 @@ const invU=(d,u)=>{const n=.15;return u<n?u/n*d.rise:u<=1-n?d.rise+(u-n)/(1-2*n)
 const X=(d,m)=>W-22-U(d,m)*(W-44),uOf=x=>(W-22-x)/(W-44);
 const Yu=u=>{const n=.15;if(u<n||u>1-n){const q=(u<n?n-u:u-1+n)/n;return L.hz+L.dip*Math.sin(q*Math.PI/2)}return L.hz-L.pk*Math.sin((u-n)/(1-2*n)*Math.PI)};
 const curve=()=>{let p='';for(let i=0;i<=90;i++)p+=(p?'L':'M')+(W-22-i/90*(W-44)).toFixed(1)+' '+Yu(i/90).toFixed(1);return p};
-const shield=n=>`<svg viewBox="0 0 86 92" role="img" aria-label="יום ${n}"><path d="M43 2C35 9 22 11 12 5 5 15 2 25 5 38c4 23 17 40 38 52 21-12 34-29 38-52 3-13 0-23-7-33C64 11 51 9 43 2z" fill="#fff"/><path d="M10 27c-2 27 12 45 33 57 21-12 35-30 33-57z" fill="#1c3fae"/><path d="M13 9c10 5 22 3 30-3 8 6 20 8 30 3 3 4 4 9 4 14H9c0-5 1-10 4-14z" fill="#c4182b"/><text x="43" y="63" text-anchor="middle" font-size="36" font-weight="800" fill="#fff" font-family="Heebo,Arial">${n}</text></svg>`;
+const shield=(n,what)=>`<svg viewBox="0 0 86 92" role="img" aria-label="${what}"><path d="M43 2C35 9 22 11 12 5 5 15 2 25 5 38c4 23 17 40 38 52 21-12 34-29 38-52 3-13 0-23-7-33C64 11 51 9 43 2z" fill="#fff"/><path d="M10 27c-2 27 12 45 33 57 21-12 35-30 33-57z" fill="#1c3fae"/><path d="M13 9c10 5 22 3 30-3 8 6 20 8 30 3 3 4 4 9 4 14H9c0-5 1-10 4-14z" fill="#c4182b"/><text x="43" y="63" text-anchor="middle" font-size="36" font-weight="800" fill="#fff" font-family="Heebo,Arial">${n}</text></svg>`;
 const nice=s=>{const[y,m,d]=s.split('-').map(Number);return 'יום '+['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][new Date(y,m-1,d).getDay()]+', '+d+'.'+m};
 
 /* ---------- card ---------- */
 const nav=(q,t)=>({href:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q),t}),toHotel=h=>nav(h.n+', '+h.a,'ניווט למלון');
-const stay=(d,i)=>{const h=hotel(d);return h?{h:h.n,p:[[h.i&&'כניסה מ-'+h.i,h.o&&'יציאה עד '+h.o].filter(Boolean).join(', '),h.c&&'אישור: '+h.c,h.t].filter(Boolean).join('. '),b:toHotel(h)}:{h:i>0&&i<41?'הלינה עוד לא נרשמה':i===42?'ישנים בבית':'לילה בטיסה',p:''}};
+const stay=(d,i)=>{const h=hotel(d);return h?{h:h.n,p:[[h.i&&'כניסה מ-'+h.i,h.o&&'יציאה עד '+h.o].filter(Boolean).join(', '),h.c&&'אישור: '+h.c,h.t].filter(Boolean).join('. '),b:toHotel(h)}:{h:i>OFF&&i<41+OFF?'הלינה עוד לא נרשמה':i===42+OFF?'ישנים בבית':'לילה בטיסה',p:''}};
 function now(d,i){const f=FLY[d.d.slice(5)],h=hotel(d),n=d.ev.find(e=>e.m>=base),m=base;
   if(f&&m<mm(f[1]))return{k:'המראה '+f[1],h:'טיסה '+f[0],p:f[3]+'. אישור: '+f[2],b:{copy:f[2],t:'העתקת מספר האישור'}};
   if(h&&T.days[i-1]?.h!==d.h&&m<1200)return{k:h.i?'היעד הבא, כניסה מ-'+h.i:'היעד הבא',h:h.n,p:d.a?'בדרך: '+d.a:h.a,b:toHotel(h)};
@@ -49,12 +49,18 @@ function now(d,i){const f=FLY[d.d.slice(5)],h=hotel(d),n=d.ev.find(e=>e.m>=base)
   const p=T.places.filter(p=>d.r.includes(p.r)).sort((a,b)=>(a.p!=='חובה')-(b.p!=='חובה'))[0];
   return{k:n?`בהמשך: ${n.t} ${hm(n.m)}`:'',h:d.a||d.t,p:p?'מומלץ: '+p.n+(p.d?'. '+p.d:''):'',b:p?nav(p.n+', '+p.r,p.n.length<20?'ניווט ל-'+p.n:'ניווט למקום המומלץ'):h&&toHotel(h)}}
 const VIEW={now:['עכשיו',now],plan:['כל היום',d=>({h:d.a||d.f||d.t,p:[d.a&&d.f,d.e&&'בערב: '+d.e].filter(Boolean).join('. '),b:{whole:1,t:'כל פרטי היום'}})],bed:['המלון',stay],warn:['לשים לב',d=>({h:d.w||'אין משהו מיוחד היום',p:''})]};
+// before the flight the first screen is about getting ready
+const PRE={now:['הכנות',()=>{const l=pages.prep(),o=l.filter(x=>!x.done);return{h:o[0]?.t||'הכול מוכן',k:l.length?`${l.length-o.length} מתוך ${l.length} הושלמו`:'',p:'',b:{act:'prep',t:'רשימת ההכנות'}}}],
+  plan:['הטיסה',()=>{const f=FLY[T.first.slice(5)];return f?{k:nice(T.first)+' בשעה '+f[1],h:'טיסה '+f[0],p:f[3]+'. אישור: '+f[2],b:{copy:f[2],t:'העתקת מספר האישור'}}:{h:nice(T.first),p:'',b:{act:'all',t:'פתיחת הלו״ז'}}}],
+  bed:['המלון',()=>{const d=T.days.find(hotel),h=hotel(d);return{k:nice(d.d)+(h.i?', כניסה מ-'+h.i:''),h:h.n,p:h.a,b:toHotel(h)}}],
+  warn:['לו״ז',()=>({k:nice(T.first)+' עד '+nice(T.last),h:`${N-OFF} ימים`,p:'',b:{act:'all',t:'פתיחת הלו״ז'}})]};
+const views=i=>T.days[i].pre?PRE:VIEW;
 const slides=()=>rail.querySelectorAll('.day-s');const fit=b=>{b.classList.remove('fit');b.classList.toggle('fit',b.scrollHeight>b.clientHeight+1)};let S=[],cur=[],ctaKey='';
-function cards(anim){for(let i=Math.max(0,di-1);i<=Math.min(N-1,di+1);i++){const c=VIEW[pick][1](T.days[i],i),h=`<div><h2 class="${c.h.length>44?'long':''}">${bi(c.h)}</h2>${c.k?`<p class="when">${bi(c.k)}</p>`:''}${c.p?`<p>${bi(c.p)}</p>`:''}</div>`;
+function cards(anim){for(let i=Math.max(0,di-1);i<=Math.min(N-1,di+1);i++){const c=views(i)[pick][1](T.days[i],i),h=`<div><h2 class="${c.h.length>44?'long':''}">${bi(c.h)}</h2>${c.k?`<p class="when">${bi(c.k)}</p>`:''}${c.p?`<p>${bi(c.p)}</p>`:''}</div>`;
     if(cur[i]!==h){cur[i]=h;const b=S[i].body;b.innerHTML=h;b.scrollTop=0;fit(b);if(anim&&i===di){b.classList.remove('in');void b.offsetWidth;b.classList.add('in')}}}
-  const d=T.days[di],b=VIEW[pick][1](d,di).b||now(d,di).b||stay(d,di).b||{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.r.at(-1)||d.t),t:'פתיחת המפה'},k=JSON.stringify(b);
-  if(k!==ctaKey){ctaKey=k;$('cta').innerHTML=b.href?`<a class="go in" target="_blank" rel="noopener" href="${esc(b.href)}"><span>${bi(b.t)}</span></a>`:`<button class="go in" ${b.copy?`data-copy="${esc(b.copy)}"`:b.whole?'data-whole="1"':'data-write="1"'}><span>${bi(b.t)}</span></button>`}}
-function segs(){const k=Object.keys(VIEW);if(!$('seg').children.length)$('seg').innerHTML=k.map(v=>`<button data-pick="${v}">${VIEW[v][0]}</button>`).join('');[...$('seg').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===pick));$('seg').style.setProperty('--i',k.indexOf(pick))}
+  const d=T.days[di],b=views(di)[pick][1](d,di).b||now(d,di).b||stay(d,di).b||{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.r.at(-1)||d.t),t:'פתיחת המפה'},k=JSON.stringify(b);
+  if(k!==ctaKey){ctaKey=k;$('cta').innerHTML=b.href?`<a class="go in" target="_blank" rel="noopener" href="${esc(b.href)}"><span>${bi(b.t)}</span></a>`:`<button class="go in" ${b.copy?`data-copy="${esc(b.copy)}"`:`data-${b.act||(b.whole?'whole':'write')}="1"`}><span>${bi(b.t)}</span></button>`}}
+function segs(){const k=Object.keys(VIEW);if(!$('seg').children.length)$('seg').innerHTML=k.map(v=>`<button data-pick="${v}">${VIEW[v][0]}</button>`).join('');[...$('seg').children].forEach(b=>{const t=views(di)[b.dataset.pick][0];if(b.textContent!==t)b.textContent=t;b.setAttribute('aria-pressed',b.dataset.pick===pick)});$('seg').style.setProperty('--i',k.indexOf(pick))}
 
 /* ---------- layout, only on load and resize ---------- */
 const inset=()=>{const c=getComputedStyle($('eye')),b=getComputedStyle($('sheet'));return[parseFloat(c.top)-(app.classList.contains('clean')?13:4),parseFloat(b.paddingBottom)-14]};
@@ -94,7 +100,7 @@ function paint(dt){
   for(const n of new Set([i,j])){const d=T.days[n],e=S[n],u=drag&&n===di?uOf(lensX.x):U(d,m),x=W-22-u*(W-44),yy=Yu(u);e.past.style.transform=T3(x,0);e.in.style.transform=T3(-x,0);e.orb.style.transform=T3(x,yy);const up=clamp((sun(d,m)+2.5)/3,0,1);sty(e.sun,'opacity',+up.toFixed(2));sty(e.moon,'opacity',+(1-up).toFixed(2));sty(e.body,'opacity',+clamp(1-Math.abs(p-n)*2.1,0,1).toFixed(2))}
   // lens
   const o=clamp(pop.x,0,1);sty($('lens'),'opacity',+o.toFixed(2));if(o>.01){const lx=lensX.x,ly=Yu(uOf(lx)),Z=1.7;$('lens').style.transform=T3(lx,L.ay+ly-L.off,` scale(${(.55+.45*pop.x).toFixed(3)})`);zoomIn&&(zoomIn.style.transform=T3(60-lx*Z,60-ly*Z,` scale(${Z})`))}
-  const n=Math.round(p);if(n!==di){di=n;if(moment>=0&&n!==TRY[moment].i&&!travel){moment=-1;demo=null;tryRow()}cards();if(!demo)weather()}
+  const n=Math.round(p);if(n!==di){di=n;if(moment>=0&&n!==TRY[moment].i&&!travel){moment=-1;demo=null;tryRow()}segs();cards();if(!demo)weather()}
   const c=w&&Number.isFinite(w.t)?`${Math.round(w.t)}° ${WMO(w.k)}`:'',tk=di+c;if(tk!==tempKey){tempKey=tk;S[di].sub.innerHTML=bi(nice(T.days[di].d))+(c?', '+bi(c):'')}
 }
 let raf=0,t0=0,travel=0;const wake=()=>{if(!raf&&T){t0=0;raf=requestAnimationFrame(loop)}};let still=0;
@@ -124,6 +130,7 @@ function drop(e){if(!drag||e.pointerId!==drag.id)return;const hold=e.timeStamp-d
 function letGo(){drag=null;hot=null;rail.querySelectorAll('.hot').forEach(n=>n.classList.remove('hot'));app.classList.remove('scrub');pop.t=0;clk.t=base;wake()}
 for(const n of['pointerup','pointercancel'])box.addEventListener(n,drop);
 box.addEventListener('pointerdown',()=>{if(drag&&drag.id===-1){clearTimeout(peek);letGo()}},true);
+const leap=i=>{if(Math.abs(i-di)>3){const k=i+(i>di?-1:1);box.scrollTo({left:-k*W,behavior:'instant'});lastP=k}goDay(i)};
 const goDay=i=>box.scrollTo({left:-clamp(i,0,N-1)*W,behavior:calm?'instant':'smooth'});
 box.addEventListener('keydown',e=>{const s={ArrowLeft:1,ArrowRight:-1}[e.key];if(s){e.preventDefault();goDay(di+s)}});
 
@@ -149,10 +156,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')lift(false)});$('sha
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.go,.keys button,#plus,.btn');if(!b||calm)return;const r=b.getBoundingClientRect(),g=document.createElement('i');g.className='glow';g.style.left=e.clientX-r.left+'px';g.style.top=e.clientY-r.top+'px';b.append(g);setTimeout(()=>g.remove(),600)});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pick){pick=d.pick;segs();cards(true)}
-  else if(d.try){const t=TRY[moment=+d.try];demo=t.w||null;pick='now';segs();tryRow();base=clk.t=t.m;travel=1;const far=Math.abs(t.i-di)>3;if(far){box.scrollTo({left:-(t.i+(t.i>di?-1:1))*W,behavior:'instant'});lastP=t.i+(t.i>di?-1:1)}goDay(t.i);cards();wake()}
-  else if(b.id==='eye'){const c=app.classList.toggle('clean');ls('proto-clean',c?'1':'');layout()}
+  else if(d.try){const t=TRY[moment=+d.try];demo=t.w||null;pick='now';segs();tryRow();base=clk.t=t.m;travel=1;leap(t.i);cards();wake()}
+  else if(b.id==='eye'){const c=app.classList.toggle('clean');ls('proto-row',c?'':'1');layout()}
   else if(d.copy){try{await navigator.clipboard.writeText(d.copy);say('הועתק: '+d.copy)}catch{say('מספר האישור: '+d.copy)}}
-  else if(b.id==='x')lift(false);else if(d.whole)pages.whole(T.days[di],di);else if(d.write)pages.moment()
+  else if(b.id==='x')lift(false);else if(d.whole)pages.whole(T.days[di],di);else if(d.write)pages.moment();else if(d.prep)pages.ready();else if(d.all)pages.schedule()
+  else if(d.day){lift(false);demo=null;moment=-1;tryRow();if(pages.page()!=='day')pages.show('day');leap(+d.day);wake()}
   else if(d.home){if(pages.page()!=='day')pages.show('day');else{demo=null;goHome()}}});
 
 /* ---------- start ---------- */
@@ -161,7 +169,7 @@ $('tabs').innerHTML=`<button data-home="1" data-page="day" aria-pressed="true">$
 {let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;$('stars').innerHTML='<svg viewBox="0 0 400 440" preserveAspectRatio="xMidYMin slice" fill="#fff">'+Array.from({length:90},()=>`<circle cx="${(r()*400).toFixed(0)}" cy="${(r()*430).toFixed(0)}" r="${(.4+r()*1.1).toFixed(1)}" opacity="${(.3+r()*.7).toFixed(1)}"/>`).join('')+'</svg>';
 $('clouds').innerHTML=[[60,190,0],[130,130,-24],[200,240,-43],[40,150,-52]].map(([y,w,d])=>`<svg viewBox="0 0 200 74" width="${w}" style="top:${y}px;animation-delay:${d}s;animation-duration:${50+w/6}s"><path d="M24 66C6 66 4 44 24 42 26 22 52 16 64 30 78 4 124 6 130 34 152 24 174 36 170 50 188 52 186 66 172 66z" fill="#fff" fill-opacity=".62" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`).join('')}
 $('wet').innerHTML='<i></i>';$('car').innerHTML=SCENE.car;$('near').innerHTML=SCENE.near();const wheels=[...document.querySelectorAll('#car .w')];
-function goHome(){const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));if(x<0){moment=0;base=clk.t=TRY[0].m;travel=1;tryRow();goDay(TRY[0].i)}else{moment=-1;base=clk.t=n.getHours()*60+n.getMinutes();travel=1;tryRow();goDay(x)}cards();wake()}
+function goHome(){const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));moment=-1;base=clk.t=n.getHours()*60+n.getMinutes();travel=1;tryRow();leap(x<0?N-1:x);cards();wake()}
 /* the trip travels encrypted; the key is made from the passphrase and stays on this phone */
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt());
 const open=async(box,raw)=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(box.iv)},await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']),b64(box.data))));
@@ -171,15 +179,19 @@ async function load(){let r=await fetch('trip.enc.json').catch(()=>null);if(!r?.
   return new Promise(done=>{const g=$('gate');g.hidden=false;g.addEventListener('submit',async e=>{e.preventDefault();const m=$('gm'),b=$('gb');b.disabled=true;m.textContent='פותח';try{const k=await derive(box,$('gp').value),t=await open(box,k);ls('trip-key',btoa(String.fromCharCode(...k)));$('gp').blur();g.hidden=true;done(t)}catch{m.textContent='הסיסמה לא נכונה. נסו שוב.';b.disabled=false}})})}
 async function start(st){try{T=await load()}catch{say('התוכנית לא נטענה. בדקו חיבור ורעננו.');return}
   TRY=T.demo||[];LOC=T.loc;EV=T.events;FLY=T.fly;
-  N=T.days.length;prep();if(ls('proto-clean'))app.classList.add('clean');
-  $('front').insertAdjacentHTML('beforebegin',T.days.map((d,i)=>`<article class="day-s"><header class="hd">${shield(i+1)}<div><h1>${bi(d.t)}</h1><p>${bi(nice(d.d))}</p></div></header><div class="arc" role="img" aria-label="${esc('קשת היום. זריחה '+hm(d.rise)+', שקיעה '+hm(d.set)+d.ev.map(e=>', '+e.t+' '+hm(e.m)).join(''))}"></div><section class="body"></section></article>`).join(''));
-  S=[...slides()].map(el=>({el,hd:el.querySelector('.hd'),sub:el.querySelector('.hd p'),arc:el.querySelector('.arc'),body:el.querySelector('.body')}));rail.prepend($('front'));rail.prepend($('back'));
+  T.first=T.days[0].d;T.last=T.days.at(-1).d;const left=Math.round((new Date(T.first+'T12:00')-new Date(ymd(new Date)+'T12:00'))/864e5);
+  if(left>0){OFF=1;TRY.forEach(t=>t.i++);T.days.unshift({d:ymd(new Date),pre:1,t:left===1?'מחר טסים':left===2?'עוד יומיים לטיול':`עוד ${left} ימים לטיול`,r:[],h:'',f:'',a:'',e:'',w:''})}
+  N=T.days.length;prep();if(!ls('proto-row'))app.classList.add('clean');
+  $('front').insertAdjacentHTML('beforebegin',T.days.map((d,i)=>`<article class="day-s"><header class="hd">${d.pre?shield(left,left+' ימים לטיסה'):shield(i+1-OFF,'יום '+(i+1-OFF))}<div><h1>${bi(d.t)}</h1><p><span>${bi(nice(d.d))}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></p></div><button data-all="1" aria-label="לו״ז הטיול"></button></header><div class="arc" role="img" aria-label="${esc('קשת היום. זריחה '+hm(d.rise)+', שקיעה '+hm(d.set)+d.ev.map(e=>', '+e.t+' '+hm(e.m)).join(''))}"></div><section class="body"></section></article>`).join(''));
+  S=[...slides()].map(el=>({el,hd:el.querySelector('.hd'),sub:el.querySelector('.hd p span'),arc:el.querySelector('.arc'),body:el.querySelector('.body')}));rail.prepend($('front'));rail.prepend($('back'));
   pages=PAGES({T,$,bi,esc,nice,ymd,say,sheet,wake,today:()=>T.days[di]});
-  const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));if(x<0){moment=0;di=TRY[0].i;base=TRY[0].m}else{di=x;base=n.getHours()*60+n.getMinutes()}
+  const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));di=x<0?N-1:x;base=n.getHours()*60+n.getMinutes();STORE.on(cards);
   if(st){di=st.di;base=st.base;pick=st.pick;moment=-1}
   clk.t=base;clk.x=calm||st?base:base-150;tryRow();segs();if(!TRY.length)app.classList.add('clean','real');layout();cards();weather();
   new ResizeObserver(()=>{if(app.clientWidth!==W||app.clientHeight!==H)layout()}).observe(app);
-  setInterval(()=>{const n=new Date;if(moment<0&&!drag&&T.days[di].d===ymd(n)){base=clk.t=n.getHours()*60+n.getMinutes();cards();wake()}},30000)}
+  // a new day before the flight: count again
+  const turn=()=>{if(OFF&&T.days[0].d!==ymd(new Date)&&!sh.classList.contains('up'))location.reload()};document.addEventListener('visibilitychange',()=>document.hidden||turn());
+  setInterval(()=>{turn();const n=new Date;if(moment<0&&!drag&&T.days[di].d===ymd(n)){base=clk.t=n.getHours()*60+n.getMinutes();cards();wake()}},30000)}
 const live=window.claude?.hot;live?.snapshot?.(()=>({di,base,pick}));live?.ready?live.ready(d=>start(d&&'di'in d?d:null)):start();
 // installed copy: works with no network. Inside Claude the browser refuses this, and the page carries on
 if('serviceWorker'in navigator&&!window.claude&&self===top)navigator.serviceWorker.register('sw.js').catch(()=>{});

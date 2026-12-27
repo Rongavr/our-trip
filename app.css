@@ -107,3 +107,8 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:1
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #gate{position:absolute;inset:0;z-index:9;display:grid;align-content:center;gap:12px;padding:var(--top) 28px 22vh;background:linear-gradient(#23377a,#7d4784 45%,#ff8f63)}#gate[hidden]{display:none}#gate h1{font-size:38px;font-weight:800;margin-bottom:10px}#gate label{font-weight:700}#gate p{min-height:24px;font-weight:500}
 #gate input{font:500 18px Heebo,Arial,sans-serif;height:54px;width:100%;border:0;border-radius:27px;padding:0 20px;background:#fff;color:#10183a;-webkit-user-select:text;user-select:text}.real #eye{display:none}
+
+.hd button{position:absolute;inset:0}.hd button:active{transform:none}.hd p{display:flex;align-items:center;gap:3px}.hd p svg{width:18px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.n{flex:none;width:30px;font-style:normal;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--mut)}[aria-current]{background:var(--chip)}
+.tick{flex:none;width:26px;height:26px;border-radius:9px;background:var(--chip);display:grid;place-items:center}.been .tick{background:var(--ink);color:var(--solid)}.night .been .tick{color:#192150}
+#sb .add{grid-template-columns:1fr auto;gap:8px}#sb .add .btn{height:46px}

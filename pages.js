@@ -35,7 +35,7 @@ function money(){const x=S.list('expenses'),pre=T.booked_usd*3.3058+(T.booked_il
   <h2>מה כבר כלול</h2><p>${bi(T.prenote)}</p>
   <h2>שערי מטבע</h2><form id="rf"><div class="two"><label><span>דולר בשקלים</span><input id="ru" inputmode="decimal" dir="ltr" value="${r.USD}"></label><label><span>פזו בשקלים</span><input id="rm" inputmode="decimal" dir="ltr" value="${r.MXN}"></label></div><button class="btn wide">עדכון השערים</button></form>${link()}`}
 const num=s=>{const n=parseFloat(String(s).replace(/,/g,'.').replace(/[^\d.]/g,''));return Number.isFinite(n)?n:0},full=()=>Math.round(num(E.amt)*(1+E.tip/100)*100)/100;
-const defCur=d=>d<T.days[0].d||d>T.days.at(-1).d?'ILS':d>=T.mxn[0]&&d<T.mxn[1]?'MXN':'USD';
+const defCur=d=>d<T.first||d>T.last?'ILS':d>=T.mxn[0]&&d<T.mxn[1]?'MXN':'USD';
 function amount(){$('amt').innerHTML=ltr(CUR[E.cur]+(E.amt||'0'));const a=full();$('save').innerHTML=`<span>${a?(E.id?'עדכון ל-':'שמירת ')+cash(a,E.cur):E.id?'עדכון ההוצאה':'שמירת ההוצאה'}</span>`}
 function expense(id){const o=id&&S.one('expenses',id);sure=false;dup='';if(o)E={...o,id,amt:String(o.amt),tip:0,edit:1};else if(!E||E.edit)E={amt:'',tip:0,cat:CATS[0],what:'',who:who(),day:now(),cur:defCur(now())};
   sheet(o?'עריכת הוצאה':'הוצאה חדשה',`<div id="amt"></div><div class="mix">${seg('cur','מטבע',Object.entries(CUT),E.cur)}${seg('who','מי שילם',T.who.map(w=>[w,w]),E.who)}</div><div class="cats">${CATS.map(c=>`<button data-ecat="${c}" aria-pressed="${c===E.cat}">${c}</button>`).join('')}</div>${seg('tip','טיפ',[[0,'בלי טיפ'],[18,'18%'],[20,'20%'],[22,'22%']],E.tip)}<div class="two"><input id="what" aria-label="על מה" placeholder="על מה" maxlength="120" autocomplete="off" enterkeyhint="done"><input id="eday" type="date" aria-label="יום"></div><div class="keys">${[1,2,3,4,5,6,7,8,9,'.',0,'del'].map(k=>`<button data-key="${k}" ${k==='del'?'aria-label="מחיקת ספרה"':''}>${k==='del'?ic(DEL):k}</button>`).join('')}</div><div class="end2"><button class="go" id="save"></button>${o?'<button class="btn" id="rm-ex">מחיקה</button>':''}</div>`);
@@ -54,6 +54,13 @@ function moment(id){const o=id&&S.one('journal',id);sure=false;J=o?{...o,id}:{wh
 function whole(d,i){const h=T.hotels[d.h],rows=[['קבוע',[d.f,...(T.fixed||[]).filter(f=>f.day===d.d).sort((a,b)=>a.time.localeCompare(b.time)).map(f=>f.time+' '+f.text)].filter(Boolean)],['ביום',[d.a]],['בערב',[d.e]],['לינה',h?[h.n,h.a,[h.i&&'כניסה מ-'+h.i,h.o&&'יציאה עד '+h.o].filter(Boolean).join(', '),h.c&&'אישור: '+h.c,h.t]:[]],['לשים לב',[d.w]]];
   sheet(d.t,`<div class="whole">${rows.map(([k,l])=>(l=l.filter(Boolean)).length?`<h2>${k}</h2>${l.map(t=>`<p>${bi(t)}</p>`).join('')}`:'').join('')||'<p>יום פתוח, אין תוכנית קבועה.</p>'}</div>`)}
 
+/* ---------- all the days, and what to do before the first one ---------- */
+function schedule(){const at=today().d;sheet('לו״ז הטיול',`<ul class="ls">${T.days.map((d,i)=>d.pre?'':`<li><button class="rw" data-day="${i}" ${d.d===at?'aria-current="date"':''}><i class="n">${i+1-(T.days[0].pre?1:0)}</i><span><b>${bi(d.t)}</b><small>${[nice(d.d),T.hotels[d.h]?.n].filter(Boolean).map(bi).join(', ')}</small></span></button></li>`).join('')}</ul>`);
+  const c=$('sb').querySelector('[aria-current]');if(c)$('sb').scrollTop=c.offsetTop-$('sb').offsetTop-120}
+const prep=()=>{const s=new Map(S.list('prep').map(x=>[x.id,x])),l=(T.pre||[]).map((t,i)=>({id:'t'+i,t,done:!!s.get('t'+i)?.done}));for(const x of s.values())if(x.own)l.push(x);return l};
+const plan=()=>prep().map(x=>`<li class="${x.done?'been':''}"><button class="rw" role="checkbox" aria-checked="${!!x.done}" data-tick="${esc(x.id)}"><i class="tick">${x.done?ic(CHK):''}</i><span><b>${bi(x.t)}</b></span></button></li>`).join('');
+const ready=()=>sheet('הכנות לטיסה',`<ul class="ls" id="rl">${plan()}</ul><form id="of" class="add"><input id="on" aria-label="מה עוד להכין" placeholder="מה עוד להכין" maxlength="120" autocomplete="off" enterkeyhint="done"><button class="btn">הוספה</button></form>`);
+
 /* ---------- the other phone ---------- */
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'ממש עכשיו':m<60?`לפני ${m} דקות`:m<1440?`לפני ${Math.round(m/60)} שעות`:'ב-'+nice(ymd(new Date(t)))};
 function link(){const s=S.info();if(!s.can)return'';const t=!s.on?'הטלפון הזה עוד לא מחובר. מה שנרשם כאן נשמר רק בו.':s.state==='auth'?'מפתח הגישה לא מתקבל. צריך להדביק אותו שוב.':s.state==='key'?'רישום מהטלפון השני לא נפתח. צריך אותה סיסמה בשניהם.':(s.state==='wait'?'אין חיבור כרגע. הרישומים שמורים בטלפון ויעברו כשתהיה רשת.':'מחובר.')+(s.at?' עודכן '+ago(s.at)+'.':'');
@@ -67,7 +74,7 @@ function show(p){const from=page;page=p;document.querySelectorAll('#tabs [data-p
   for(const k in DRAW){const e=$('p-'+k),on=k===p;if(on){DRAW[k]();e.lastElementChild.scrollTop=0}e.classList.toggle('on',on);e.inert=!on}
   app.classList.toggle('paged',p!=='day');$('days').inert=p!=='day';wake()}
 // a change from the other phone never redraws a field that is being typed in
-const redraw=()=>{if(page==='day')return;const a=document.activeElement,box=$('b-'+page);if(box.contains(a)&&/INPUT|SELECT/.test(a.tagName)){if(page==='places'&&tab==='rec')plist();return}const y=box.scrollTop;DRAW[page]();box.scrollTop=y};S.on(redraw);
+const redraw=()=>{if($('rl'))$('rl').innerHTML=plan();if(page==='day')return;const a=document.activeElement,box=$('b-'+page);if(box.contains(a)&&/INPUT|SELECT/.test(a.tagName)){if(page==='places'&&tab==='rec')plist();return}const y=box.scrollTop;DRAW[page]();box.scrollTop=y};S.on(redraw);
 const confirmed=(b,t)=>{if(sure)return true;sure=true;b.textContent=t;return false};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.page)show(d.page);
@@ -76,6 +83,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.open){open=open===d.open?'':d.open;plist();$('pl').querySelector(`[data-open="${CSS.escape(d.open)}"]`)?.focus({preventScroll:true})}
   else if(d.been){const on=seen().has(d.been);if(!on)open='';S.put('visited',d.been,on?null:{day:now(),who:who()})||say('הסימון לא נשמר.')}
   else if(d.rmplace){if(confirmed(b,'למחוק את המקום?')){sure=false;open='';S.put('places',d.rmplace,null)}}
+  else if(d.tick){const x=prep().find(x=>x.id===d.tick);S.put('prep',x.id,{t:x.t,done:!x.done,...(x.own?{own:1}:{})})||say('הסימון לא נשמר.')}
   else if(d.addplace)placeForm();else if(d.link)linkForm()
   else if(b.id==='plus')expense();else if(d.ex)expense(d.ex);else if('jr'in d)moment(d.jr)
   else if(d.ecat){E.cat=d.ecat;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
@@ -86,10 +94,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pq'){q=t.value;plist()}else if(t.id==='what')E.what=t.value;else if(t.id==='jt'&&!J.id)S.set('trip-draft',t.value)});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='pr'){reg=t.value;cat='';open='';plist();t.blur()}else if(t.id==='eday')E.day=t.value||now()});
-document.addEventListener('submit',e=>{const id=e.target.id;if(!['pf','jf','rf','lf'].includes(id))return;e.preventDefault();document.activeElement?.blur?.();
+document.addEventListener('submit',e=>{const id=e.target.id;if(!['pf','jf','rf','lf','of'].includes(id))return;e.preventDefault();document.activeElement?.blur?.();
   if(id==='pf'){const n=$('pn').value.trim(),r=$('pfr').value;if(!n)return;if(!S.put('places','',{n,d:$('pd').value.trim(),r,c:'הוספנו',p:'גבוה',t:'',m:maps(n+', '+r)}))return say('המקום לא נשמר.');reg=r;cat='';q='';sheet(null);places();say('המקום נוסף.')}
   else if(id==='jf'){const text=$('jt').value.trim();if(!text)return;if(!S.put('journal',J.id,{text,day:$('jday').value||now(),at:J.at||new Date().toISOString(),who:J.who}))return say('לא נשמר, אין מקום פנוי בטלפון.');if(!J.id)S.set('trip-draft','');sheet(null);say('הרגע נשמר ביומן.')}
+  else if(id==='of'){const t=$('on').value.trim();if(t&&S.put('prep','',{t,done:false,own:1}))$('on').value=''}
   else if(id==='rf'){const u=num($('ru').value),m=num($('rm').value);if(!u||!m)return say('צריך שני שערים.');S.put('settings','rates',{USD:u,MXN:m})&&say('השערים עודכנו, לרישומים חדשים בלבד.')}
   else{S.connect($('lk').value.trim()).then(()=>{const s=S.info().state;say(s==='ok'?'הטלפון מחובר.':s==='auth'?'המפתח לא התקבל.':'אין חיבור כרגע. ננסה שוב כשתהיה רשת.');redraw()});sheet(null)}});
 S.setup(T.sync);
-return{show,moment,whole,page:()=>page}};
+return{show,moment,whole,prep,ready,schedule,page:()=>page}};
