@@ -189,9 +189,13 @@ async function start(st){try{T=await load()}catch{say('התוכנית לא נט�
   if(st){di=st.di;base=st.base;pick=st.pick;moment=-1}
   clk.t=base;clk.x=calm||st?base:base-150;tryRow();segs();if(!TRY.length)app.classList.add('clean','real');layout();cards();weather();
   new ResizeObserver(()=>{if(app.clientWidth!==W||app.clientHeight!==H)layout()}).observe(app);
-  // a new day before the flight: count again
-  const turn=()=>{if(OFF&&T.days[0].d!==ymd(new Date)&&!sh.classList.contains('up'))location.reload()};document.addEventListener('visibilitychange',()=>document.hidden||turn());
-  setInterval(()=>{turn();const n=new Date;if(moment<0&&!drag&&T.days[di].d===ymd(n)){base=clk.t=n.getHours()*60+n.getMinutes();cards();wake()}},30000)}
+  // follows the phone's own clock and date. A new day moves the screen to it, but never under an open form
+  let date=ymd(new Date);const busy=()=>drag||sh.classList.contains('up')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
+  const tick=back=>{const n=new Date,t=ymd(n);if(t!==date){if(busy())return;const stayed=T.days[di].d===date;
+      if(OFF)return location.reload();if(!back&&!stayed){date=t;return}
+      date=t;demo=null;return goHome()}
+    if(moment<0&&!drag&&T.days[di].d===t){base=clk.t=n.getHours()*60+n.getMinutes();cards();wake()}};
+  document.addEventListener('visibilitychange',()=>document.hidden||tick(true));addEventListener('pageshow',e=>e.persisted&&tick(true));setInterval(()=>document.hidden||tick(false),30000)}
 const live=window.claude?.hot;live?.snapshot?.(()=>({di,base,pick}));live?.ready?live.ready(d=>start(d&&'di'in d?d:null)):start();
 // installed copy: works with no network. Inside Claude the browser refuses this, and the page carries on
 if('serviceWorker'in navigator&&!window.claude&&self===top)navigator.serviceWorker.register('sw.js').catch(()=>{});
