@@ -14,15 +14,18 @@
 <div id="land" aria-hidden="true"><div id="biomes"></div><div id="car" class="fly"></div><div id="near" class="fly"></div><div id="dim"></div></div>
 <div id="days" tabindex="0" aria-label="ימי הטיול, החלקה לצדדים"><div id="rail">
   <div class="pin" id="back"><div id="glass"><i class="t-day"></i><i class="t-gold"></i><i class="t-night"></i></div></div>
-  <div class="pin" id="front"><div id="seg" role="group" aria-label="מה להציג"></div><div id="cta"></div></div>
+  <div class="pin" id="front"><div id="seg" class="seg" role="group" aria-label="מה להציג"></div><div id="cta"></div></div>
 </div></div>
 <div id="lens" class="fly" aria-hidden="true"><div id="zoom"></div><b></b></div><div id="read" role="status"><b></b><span></span></div>
 <div id="try" role="group" aria-label="רגעים לניסיון"></div><button id="eye" aria-label="הסתרה או הצגה של שורת הבדיקה"></button>
+<section class="page" id="p-places" aria-labelledby="h-places" inert><h1 id="h-places">מקומות</h1><div class="box" id="b-places"></div></section>
+<section class="page" id="p-money" aria-labelledby="h-money" inert><h1 id="h-money">הוצאות</h1><div class="box" id="b-money"></div></section>
+<section class="page" id="p-log" aria-labelledby="h-log" inert><h1 id="h-log">יומן</h1><div class="box" id="b-log"></div></section>
 <nav id="tabs"></nav>
 <div id="shade"></div>
-<section id="sheet" role="dialog" aria-label="הוצאה חדשה" inert><div id="grab"><span></span><b>הוצאה חדשה</b><button id="x" aria-label="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="amt">$0</div><div class="cats" id="cats"></div><div class="keys" id="keys"></div><button class="go" id="save">שמירת ההוצאה</button></section>
+<section id="sheet" role="dialog" aria-labelledby="st" inert><div id="grab"><span></span><b id="st"></b><button id="x" aria-label="סגירה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="sb"></div></section>
 <form id="gate" hidden><h1>הטיול שלנו</h1><label for="gp">סיסמה</label><input id="gp" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button class="go" id="gb">פתיחת הטיול</button><p id="gm" role="status"></p></form>
 <div id="toast" role="status"></div>
 </div>
-<script src="scenery.js"></script><script src="app.js"></script>
+<script src="scenery.js"></script><script src="store.js"></script><script src="pages.js"></script><script src="app.js"></script>
 </body></html>

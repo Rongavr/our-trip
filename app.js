@@ -4,7 +4,7 @@ const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),T3=(x,y,r
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 // Hebrew text with each English name, number or time held together left to right
-const bi=s=>String(s??'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').split(/([A-Za-z\u00c0-\u024f0-9$#](?:[A-Za-z\u00c0-\u024f0-9 .,:;'’&#%$()/+\-–]*[A-Za-z\u00c0-\u024f0-9$%°)])?)/).map((p,i)=>i%2?`<bdi dir="ltr">${esc(p)}</bdi>`:esc(p)).join('');
+const bi=s=>String(s??'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').split(/([A-Za-z\u00c0-\u024f0-9$#₪](?:[A-Za-z\u00c0-\u024f0-9 .,:;'’&#%$()/+\-–]*[A-Za-z\u00c0-\u024f0-9$%°)])?)/).map((p,i)=>i%2?`<bdi dir="ltr">${esc(p)}</bdi>`:esc(p)).join('');
 const hm=m=>{m=Math.round(m)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},mm=s=>{const[a,b]=s.split(':');return a*60+ +b};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
@@ -16,7 +16,7 @@ const SKY=[[-16,'#060b22,#101a45 34%,#2a3470 62%'],[-7,'#121b4d,#3b3a7e 34%,#a05
 $('sky').innerHTML=SKY.map(s=>`<i style="background:linear-gradient(${s[1]});opacity:0"></i>`).join('');const skies=[...$('sky').children];
 const WMO=c=>c===0?'בהיר':c<=2?'מעונן חלקית':c===3?'מעונן':c<=48?'ערפל':c<=67||c>=80&&c<=82?'גשם':c<=77||c===85||c===86?'שלג':'סופת רעמים',isWet=c=>c>=51&&c<=67||c>=80&&c<=82||c>=95;
 
-let T,TRY=[],LOC,EV,FLY,N,W,H,di=0,pick='now',moment=-1,demo=null,L={},wx={};
+let T,pages,TRY=[],LOC,EV,FLY,N,W,H,di=0,pick='now',moment=-1,demo=null,L={},wx={};
 const clk={x:1050,v:0,t:1050},lensX={x:0,v:0,t:0},car={x:0,v:0},pop={x:0,v:0,t:0};
 let drag=null,hot=null,base=1050,lastP=0,slow=0,frames=0;
 const spring=(o,k,c,dt)=>{for(let i=0,n=Math.ceil(dt/.008),h=dt/n;i<n;i++){o.v+=(-k*(o.x-o.t)-c*o.v)*h;o.x+=o.v*h}return Math.abs(o.x-o.t)>.05||Math.abs(o.v)>.5};
@@ -45,15 +45,15 @@ const stay=(d,i)=>{const h=hotel(d);return h?{h:h.n,p:[[h.i&&'כניסה מ-'+h.
 function now(d,i){const f=FLY[d.d.slice(5)],h=hotel(d),n=d.ev.find(e=>e.m>=base),m=base;
   if(f&&m<mm(f[1]))return{k:'המראה '+f[1],h:'טיסה '+f[0],p:f[3]+'. אישור: '+f[2],b:{copy:f[2],t:'העתקת מספר האישור'}};
   if(h&&T.days[i-1]?.h!==d.h&&m<1200)return{k:h.i?'היעד הבא, כניסה מ-'+h.i:'היעד הבא',h:h.n,p:d.a?'בדרך: '+d.a:h.a,b:toHotel(h)};
-  if(m>=1035)return{h:d.e||'ערב פתוח',p:h?'לינה: '+h.n:'',b:h&&toHotel(h)};
+  if(m>=1035)return{h:d.e||'ערב פתוח',p:h?'לינה: '+h.n:'',b:m>=1200||!h?{write:1,t:'כתיבת רגע ביומן'}:toHotel(h)};
   const p=T.places.filter(p=>d.r.includes(p.r)).sort((a,b)=>(a.p!=='חובה')-(b.p!=='חובה'))[0];
   return{k:n?`בהמשך: ${n.t} ${hm(n.m)}`:'',h:d.a||d.t,p:p?'מומלץ: '+p.n+(p.d?'. '+p.d:''):'',b:p?nav(p.n+', '+p.r,p.n.length<20?'ניווט ל-'+p.n:'ניווט למקום המומלץ'):h&&toHotel(h)}}
-const VIEW={now:['עכשיו',now],plan:['כל היום',d=>({h:d.a||d.f||d.t,p:[d.a&&d.f,d.e&&'בערב: '+d.e].filter(Boolean).join('. ')})],bed:['המלון',stay],warn:['לשים לב',d=>({h:d.w||'אין משהו מיוחד היום',p:''})]};
+const VIEW={now:['עכשיו',now],plan:['כל היום',d=>({h:d.a||d.f||d.t,p:[d.a&&d.f,d.e&&'בערב: '+d.e].filter(Boolean).join('. '),b:{whole:1,t:'כל פרטי היום'}})],bed:['המלון',stay],warn:['לשים לב',d=>({h:d.w||'אין משהו מיוחד היום',p:''})]};
 const slides=()=>rail.querySelectorAll('.day-s');const fit=b=>{b.classList.remove('fit');b.classList.toggle('fit',b.scrollHeight>b.clientHeight+1)};let S=[],cur=[],ctaKey='';
 function cards(anim){for(let i=Math.max(0,di-1);i<=Math.min(N-1,di+1);i++){const c=VIEW[pick][1](T.days[i],i),h=`<div><h2 class="${c.h.length>44?'long':''}">${bi(c.h)}</h2>${c.k?`<p class="when">${bi(c.k)}</p>`:''}${c.p?`<p>${bi(c.p)}</p>`:''}</div>`;
     if(cur[i]!==h){cur[i]=h;const b=S[i].body;b.innerHTML=h;b.scrollTop=0;fit(b);if(anim&&i===di){b.classList.remove('in');void b.offsetWidth;b.classList.add('in')}}}
   const d=T.days[di],b=VIEW[pick][1](d,di).b||now(d,di).b||stay(d,di).b||{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.r.at(-1)||d.t),t:'פתיחת המפה'},k=JSON.stringify(b);
-  if(k!==ctaKey){ctaKey=k;$('cta').innerHTML=b.href?`<a class="go in" target="_blank" rel="noopener" href="${esc(b.href)}"><span>${bi(b.t)}</span></a>`:`<button class="go in" ${b.copy?`data-copy="${esc(b.copy)}"`:`data-say="${esc(b.say)}"`}><span>${bi(b.t)}</span></button>`}}
+  if(k!==ctaKey){ctaKey=k;$('cta').innerHTML=b.href?`<a class="go in" target="_blank" rel="noopener" href="${esc(b.href)}"><span>${bi(b.t)}</span></a>`:`<button class="go in" ${b.copy?`data-copy="${esc(b.copy)}"`:b.whole?'data-whole="1"':'data-write="1"'}><span>${bi(b.t)}</span></button>`}}
 function segs(){const k=Object.keys(VIEW);if(!$('seg').children.length)$('seg').innerHTML=k.map(v=>`<button data-pick="${v}">${VIEW[v][0]}</button>`).join('');[...$('seg').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===pick));$('seg').style.setProperty('--i',k.indexOf(pick))}
 
 /* ---------- layout, only on load and resize ---------- */
@@ -107,6 +107,8 @@ function loop(t){raf=0;const real=t0?(t-t0)/1000:1/60,dt=clamp(real,.004,.034);t
   if(real<.2&&++frames>20){slow=slow*.96+(real>.026?1:0)*.04;if(slow>.45&&!app.classList.contains('lite'))app.classList.add('lite')}
   still=busy?0:still+1;if(still<6)raf=requestAnimationFrame(loop)}
 box.addEventListener('scroll',wake,{passive:true});
+// focusing a field must never push the whole screen
+app.addEventListener('scroll',()=>{app.scrollTop=0});
 
 /* ---------- lens with magnetic moments ---------- */
 let zoomIn=null,peek=0;const D0=()=>T.days[di];
@@ -135,34 +137,30 @@ const tryRow=()=>{$('try').innerHTML=TRY.map((t,i)=>`<button data-try="${i}" ari
 $('eye').innerHTML='<svg viewBox="0 0 24 24"><path d="M2 12C5 6 9 5 12 5s7 1 10 7c-3 6-7 7-10 7S5 18 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 let tt;const say=s=>{$('toast').innerHTML=bi(s);$('toast').classList.add('up');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('up'),2400)};
 
-/* ---------- expense sheet ---------- */
-let amt='',cat='אוכל',back;const sh=$('sheet');
-const money=()=>{$('amt').textContent='$'+(amt||'0');$('cats').innerHTML=['אוכל','קניות','דלק','אחר'].map(c=>`<button data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('')};
-const sheet=on=>{sh.style.transform=sh.style.transition='';sh.classList.toggle('up',on);sh.inert=!on;$('shade').style.cssText=on?'opacity:.5;pointer-events:auto':'';if(on){back=document.activeElement;$('x').focus({preventScroll:true})}else back?.focus?.({preventScroll:true})};
+/* ---------- the sheet: one layer, any content ---------- */
+let back;const sh=$('sheet');
+const lift=on=>{sh.style.transform=sh.style.transition='';sh.classList.toggle('up',on);sh.inert=!on;$('shade').style.cssText=on?'opacity:.5;pointer-events:auto':'';if(on)$('x').focus({preventScroll:true});else{if(sh.contains(document.activeElement))document.activeElement.blur();back?.isConnected&&back.focus({preventScroll:true})}};
+const sheet=(title,html)=>{if(title===null)return lift(false);back=document.activeElement;$('st').innerHTML=bi(title);$('sb').innerHTML=html;$('sb').scrollTop=0;lift(true)};
 let sy=null,dy=0,st=0;$('grab').addEventListener('pointerdown',e=>{if(e.target.closest('#x'))return;sy=e.clientY;st=e.timeStamp;dy=0;$('grab').setPointerCapture(e.pointerId);sh.style.transition='none'});
 $('grab').addEventListener('pointermove',e=>{if(sy===null)return;const g=e.clientY-sy;dy=g>0?g:g/6;sh.style.transform=T3(0,dy);$('shade').style.opacity=.5*(1-Math.max(0,dy)/sh.offsetHeight)});
-for(const n of['pointerup','pointercancel'])$('grab').addEventListener(n,e=>{if(sy===null)return;sy=null;sheet(!(dy>110||dy/(e.timeStamp-st+1)>.6))});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet(false)});$('shade').addEventListener('click',()=>sheet(false));
+for(const n of['pointerup','pointercancel'])$('grab').addEventListener(n,e=>{if(sy===null)return;sy=null;lift(!(dy>110||dy/(e.timeStamp-st+1)>.6))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lift(false)});$('shade').addEventListener('click',()=>lift(false));
 
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('.go,.keys button,#plus');if(!b||calm)return;const r=b.getBoundingClientRect(),g=document.createElement('i');g.className='glow';g.style.left=e.clientX-r.left+'px';g.style.top=e.clientY-r.top+'px';b.append(g);setTimeout(()=>g.remove(),600)});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.go,.keys button,#plus,.btn');if(!b||calm)return;const r=b.getBoundingClientRect(),g=document.createElement('i');g.className='glow';g.style.left=e.clientX-r.left+'px';g.style.top=e.clientY-r.top+'px';b.append(g);setTimeout(()=>g.remove(),600)});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pick){pick=d.pick;segs();cards(true)}
   else if(d.try){const t=TRY[moment=+d.try];demo=t.w||null;pick='now';segs();tryRow();base=clk.t=t.m;travel=1;const far=Math.abs(t.i-di)>3;if(far){box.scrollTo({left:-(t.i+(t.i>di?-1:1))*W,behavior:'instant'});lastP=t.i+(t.i>di?-1:1)}goDay(t.i);cards();wake()}
   else if(b.id==='eye'){const c=app.classList.toggle('clean');ls('proto-clean',c?'1':'');layout()}
   else if(d.copy){try{await navigator.clipboard.writeText(d.copy);say('הועתק: '+d.copy)}catch{say('מספר האישור: '+d.copy)}}
-  else if(d.say)say(d.say);else if(b.id==='plus'){amt='';money();sheet(true)}else if(b.id==='x')sheet(false)
-  else if(d.cat){cat=d.cat;money()}
-  else if(d.key){if(d.key==='⌫')amt=amt.slice(0,-1);else if(d.key==='.'?!amt.includes('.'):!/\.\d\d$/.test(amt)&&amt.length<7)amt=(amt==='0'&&d.key!=='.'?'':amt)+(d.key==='.'&&!amt?'0.':d.key);money();const a=$('amt');a.classList.remove('bump');void a.offsetWidth;a.classList.add('bump')}
-  else if(b.id==='save'){if(!parseFloat(amt))return say('צריך סכום.');sheet(false);say(`$${parseFloat(amt).toFixed(2)} על ${cat}. זה ניסיון, לא נשמר באפליקציה.`)}
-  else if(d.home){demo=null;goHome()}});
+  else if(b.id==='x')lift(false);else if(d.whole)pages.whole(T.days[di],di);else if(d.write)pages.moment()
+  else if(d.home){if(pages.page()!=='day')pages.show('day');else{demo=null;goHome()}}});
 
 /* ---------- start ---------- */
 const I={day:'M4 21 9 3M20 21 15 3M12 5v2M12 11v2M12 17v2',pl:'M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12zM12 6.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5',mo:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',jr:'M5 4h11l3 3v13H5zM8 10h8M8 14h6'},ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
-$('tabs').innerHTML=`<button data-home="1" aria-pressed="true">${ic(I.day)}היום</button><button data-say="מסך המקומות ייבנה אחרי שנסגור את המסך הזה.">${ic(I.pl)}מקומות</button><button id="plus" aria-label="הוצאה חדשה">${ic('M12 5v14M5 12h14')}</button><button data-say="מסך ההוצאות ייבנה אחרי שנסגור את המסך הזה.">${ic(I.mo)}הוצאות</button><button data-say="היומן ייבנה אחרי שנסגור את המסך הזה.">${ic(I.jr)}יומן</button>`;
-$('keys').innerHTML=[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map(k=>`<button data-key="${k}" ${k==='⌫'?'aria-label="מחיקה"':''}>${k==='⌫'?ic('M9 5h12v14H9l-6-7zM12.500 9.500l5 5M17.500 9.500l-5 5'):k}</button>`).join('');
+$('tabs').innerHTML=`<button data-home="1" data-page="day" aria-pressed="true">${ic(I.day)}היום</button><button data-page="places" aria-pressed="false">${ic(I.pl)}מקומות</button><button id="plus" aria-label="הוצאה חדשה">${ic('M12 5v14M5 12h14')}</button><button data-page="money" aria-pressed="false">${ic(I.mo)}הוצאות</button><button data-page="log" aria-pressed="false">${ic(I.jr)}יומן</button>`;
 {let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;$('stars').innerHTML='<svg viewBox="0 0 400 440" preserveAspectRatio="xMidYMin slice" fill="#fff">'+Array.from({length:90},()=>`<circle cx="${(r()*400).toFixed(0)}" cy="${(r()*430).toFixed(0)}" r="${(.4+r()*1.1).toFixed(1)}" opacity="${(.3+r()*.7).toFixed(1)}"/>`).join('')+'</svg>';
 $('clouds').innerHTML=[[60,190,0],[130,130,-24],[200,240,-43],[40,150,-52]].map(([y,w,d])=>`<svg viewBox="0 0 200 74" width="${w}" style="top:${y}px;animation-delay:${d}s;animation-duration:${50+w/6}s"><path d="M24 66C6 66 4 44 24 42 26 22 52 16 64 30 78 4 124 6 130 34 152 24 174 36 170 50 188 52 186 66 172 66z" fill="#fff" fill-opacity=".62" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`).join('')}
-$('wet').innerHTML='<i></i>';$('car').innerHTML=SCENE.car;$('near').innerHTML=SCENE.near();const wheels=[...document.querySelectorAll('#car .w')];money();
+$('wet').innerHTML='<i></i>';$('car').innerHTML=SCENE.car;$('near').innerHTML=SCENE.near();const wheels=[...document.querySelectorAll('#car .w')];
 function goHome(){const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));if(x<0){moment=0;base=clk.t=TRY[0].m;travel=1;tryRow();goDay(TRY[0].i)}else{moment=-1;base=clk.t=n.getHours()*60+n.getMinutes();travel=1;tryRow();goDay(x)}cards();wake()}
 /* the trip travels encrypted; the key is made from the passphrase and stays on this phone */
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt());
@@ -176,6 +174,7 @@ async function start(st){try{T=await load()}catch{say('התוכנית לא נט�
   N=T.days.length;prep();if(ls('proto-clean'))app.classList.add('clean');
   $('front').insertAdjacentHTML('beforebegin',T.days.map((d,i)=>`<article class="day-s"><header class="hd">${shield(i+1)}<div><h1>${bi(d.t)}</h1><p>${bi(nice(d.d))}</p></div></header><div class="arc" role="img" aria-label="${esc('קשת היום. זריחה '+hm(d.rise)+', שקיעה '+hm(d.set)+d.ev.map(e=>', '+e.t+' '+hm(e.m)).join(''))}"></div><section class="body"></section></article>`).join(''));
   S=[...slides()].map(el=>({el,hd:el.querySelector('.hd'),sub:el.querySelector('.hd p'),arc:el.querySelector('.arc'),body:el.querySelector('.body')}));rail.prepend($('front'));rail.prepend($('back'));
+  pages=PAGES({T,$,bi,esc,nice,ymd,say,sheet,wake,today:()=>T.days[di]});
   const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));if(x<0){moment=0;di=TRY[0].i;base=TRY[0].m}else{di=x;base=n.getHours()*60+n.getMinutes()}
   if(st){di=st.di;base=st.base;pick=st.pick;moment=-1}
   clk.t=base;clk.x=calm||st?base:base-150;tryRow();segs();if(!TRY.length)app.classList.add('clean','real');layout();cards();weather();
