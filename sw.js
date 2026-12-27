@@ -1,6 +1,6 @@
 // Shows the saved copy at once, and refreshes it in the background when there is a network.
-const NAME='trip-v3',FILES=['./','index.html','app.css','app.js','scenery.js','trip.enc.json','manifest.json','heebo-he.woff2','heebo-la.woff2','icon-180.png'];
-addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
+const NAME='trip-v4',FILES=['./','index.html','app.css','app.js','scenery.js','trip.enc.json','manifest.json','heebo-he.woff2','heebo-la.woff2','icon-180.png'];
+addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('trip-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
   e.respondWith(caches.open(NAME).then(async c=>{const hit=await c.match(e.request,{ignoreSearch:true})||e.request.mode==='navigate'&&await c.match('./');

@@ -41,18 +41,18 @@ const nice=s=>{const[y,m,d]=s.split('-').map(Number);return 'יום '+['ראשו
 
 /* ---------- card ---------- */
 const nav=(q,t)=>({href:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q),t}),toHotel=h=>nav(h.n+', '+h.a,'ניווט למלון');
-const stay=(d,i)=>{const h=hotel(d);return h?{k:'הלילה',h:h.n,p:[[h.i&&'כניסה מ-'+h.i,h.o&&'יציאה עד '+h.o].filter(Boolean).join(', '),h.c&&'אישור: '+h.c,h.t].filter(Boolean).join('. '),b:toHotel(h)}:{k:'הלילה',h:i>0&&i<41?'הלינה עוד לא נרשמה':i===42?'ישנים בבית':'לילה בטיסה',p:''}};
+const stay=(d,i)=>{const h=hotel(d);return h?{h:h.n,p:[[h.i&&'כניסה מ-'+h.i,h.o&&'יציאה עד '+h.o].filter(Boolean).join(', '),h.c&&'אישור: '+h.c,h.t].filter(Boolean).join('. '),b:toHotel(h)}:{h:i>0&&i<41?'הלינה עוד לא נרשמה':i===42?'ישנים בבית':'לילה בטיסה',p:''}};
 function now(d,i){const f=FLY[d.d.slice(5)],h=hotel(d),n=d.ev.find(e=>e.m>=base),m=base;
-  if(f&&m<mm(f[1]))return{k:'הטיסה, '+f[1],h:f[0],p:f[3]+'. אישור: '+f[2],b:{copy:f[2],t:'העתקת מספר האישור'}};
+  if(f&&m<mm(f[1]))return{k:'המראה '+f[1],h:'טיסה '+f[0],p:f[3]+'. אישור: '+f[2],b:{copy:f[2],t:'העתקת מספר האישור'}};
   if(h&&T.days[i-1]?.h!==d.h&&m<1200)return{k:h.i?'היעד הבא, כניסה מ-'+h.i:'היעד הבא',h:h.n,p:d.a?'בדרך: '+d.a:h.a,b:toHotel(h)};
-  if(m>=1035)return{k:'הערב',h:d.e||'ערב פתוח',p:h?'לינה: '+h.n:'',b:{say:'כאן ייפתח היומן, עם שורה אחת לכתיבה.',t:'רגע ליומן'}};
+  if(m>=1035)return{h:d.e||'ערב פתוח',p:h?'לינה: '+h.n:'',b:h&&toHotel(h)};
   const p=T.places.filter(p=>d.r.includes(p.r)).sort((a,b)=>(a.p!=='חובה')-(b.p!=='חובה'))[0];
-  return{k:n?`בהמשך: ${n.t} ${hm(n.m)}`:'היום',h:d.a||d.t,p:p?'מומלץ: '+p.n+(p.d?'. '+p.d:''):'',b:p?nav(p.n+', '+p.r,'ניווט למומלץ'):h&&toHotel(h)}}
-const VIEW={now:['עכשיו',now],plan:['כל היום',d=>({k:'התוכנית',h:d.a||d.f||d.t,p:[d.a&&d.f,d.e&&'בערב: '+d.e].filter(Boolean).join('. ')})],bed:['המלון',stay],warn:['לשים לב',d=>({k:'לשים לב',h:d.w||'אין משהו מיוחד היום',p:''})]};
+  return{k:n?`בהמשך: ${n.t} ${hm(n.m)}`:'',h:d.a||d.t,p:p?'מומלץ: '+p.n+(p.d?'. '+p.d:''):'',b:p?nav(p.n+', '+p.r,p.n.length<20?'ניווט ל-'+p.n:'ניווט למקום המומלץ'):h&&toHotel(h)}}
+const VIEW={now:['עכשיו',now],plan:['כל היום',d=>({h:d.a||d.f||d.t,p:[d.a&&d.f,d.e&&'בערב: '+d.e].filter(Boolean).join('. ')})],bed:['המלון',stay],warn:['לשים לב',d=>({h:d.w||'אין משהו מיוחד היום',p:''})]};
 const slides=()=>rail.querySelectorAll('.day-s');const fit=b=>{b.classList.remove('fit');b.classList.toggle('fit',b.scrollHeight>b.clientHeight+1)};let S=[],cur=[],ctaKey='';
-function cards(anim){for(let i=Math.max(0,di-1);i<=Math.min(N-1,di+1);i++){const c=VIEW[pick][1](T.days[i],i),h=`<div><small>${bi(c.k)}</small><h2 class="${c.h.length<19?'big':c.h.length>44?'long':''}">${bi(c.h)}</h2><p>${bi(c.p)}</p></div>`;
+function cards(anim){for(let i=Math.max(0,di-1);i<=Math.min(N-1,di+1);i++){const c=VIEW[pick][1](T.days[i],i),h=`<div><h2 class="${c.h.length>44?'long':''}">${bi(c.h)}</h2>${c.k?`<p class="when">${bi(c.k)}</p>`:''}${c.p?`<p>${bi(c.p)}</p>`:''}</div>`;
     if(cur[i]!==h){cur[i]=h;const b=S[i].body;b.innerHTML=h;b.scrollTop=0;fit(b);if(anim&&i===di){b.classList.remove('in');void b.offsetWidth;b.classList.add('in')}}}
-  const d=T.days[di],b=VIEW[pick][1](d,di).b||now(d,di).b||stay(d,di).b||{say:'כאן ייפתח היומן, עם שורה אחת לכתיבה.',t:'רגע ליומן'},k=JSON.stringify(b);
+  const d=T.days[di],b=VIEW[pick][1](d,di).b||now(d,di).b||stay(d,di).b||{href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.r.at(-1)||d.t),t:'פתיחת המפה'},k=JSON.stringify(b);
   if(k!==ctaKey){ctaKey=k;$('cta').innerHTML=b.href?`<a class="go in" target="_blank" rel="noopener" href="${esc(b.href)}"><span>${bi(b.t)}</span></a>`:`<button class="go in" ${b.copy?`data-copy="${esc(b.copy)}"`:`data-say="${esc(b.say)}"`}><span>${bi(b.t)}</span></button>`}}
 function segs(){const k=Object.keys(VIEW);if(!$('seg').children.length)$('seg').innerHTML=k.map(v=>`<button data-pick="${v}">${VIEW[v][0]}</button>`).join('');[...$('seg').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===pick));$('seg').style.setProperty('--i',k.indexOf(pick))}
 
@@ -95,7 +95,7 @@ function paint(dt){
   // lens
   const o=clamp(pop.x,0,1);sty($('lens'),'opacity',+o.toFixed(2));if(o>.01){const lx=lensX.x,ly=Yu(uOf(lx)),Z=1.7;$('lens').style.transform=T3(lx,L.ay+ly-L.off,` scale(${(.55+.45*pop.x).toFixed(3)})`);zoomIn&&(zoomIn.style.transform=T3(60-lx*Z,60-ly*Z,` scale(${Z})`))}
   const n=Math.round(p);if(n!==di){di=n;if(moment>=0&&n!==TRY[moment].i&&!travel){moment=-1;demo=null;tryRow()}cards();if(!demo)weather()}
-  const c=w&&Number.isFinite(w.t)?`${Math.round(w.t)}° ${WMO(w.k)}`:'',tk=di+c;if(tk!==tempKey){tempKey=tk;S[di].sub.innerHTML=bi(nice(T.days[di].d))+(c?' · '+bi(c):'')}
+  const c=w&&Number.isFinite(w.t)?`${Math.round(w.t)}° ${WMO(w.k)}`:'',tk=di+c;if(tk!==tempKey){tempKey=tk;S[di].sub.innerHTML=bi(nice(T.days[di].d))+(c?', '+bi(c):'')}
 }
 let raf=0,t0=0,travel=0;const wake=()=>{if(!raf&&T){t0=0;raf=requestAnimationFrame(loop)}};let still=0;
 function loop(t){raf=0;const real=t0?(t-t0)/1000:1/60,dt=clamp(real,.004,.034);t0=t;let busy=false;
@@ -139,7 +139,7 @@ let tt;const say=s=>{$('toast').innerHTML=bi(s);$('toast').classList.add('up');c
 let amt='',cat='אוכל',back;const sh=$('sheet');
 const money=()=>{$('amt').textContent='$'+(amt||'0');$('cats').innerHTML=['אוכל','קניות','דלק','אחר'].map(c=>`<button data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('')};
 const sheet=on=>{sh.style.transform=sh.style.transition='';sh.classList.toggle('up',on);sh.inert=!on;$('shade').style.cssText=on?'opacity:.5;pointer-events:auto':'';if(on){back=document.activeElement;$('x').focus({preventScroll:true})}else back?.focus?.({preventScroll:true})};
-let sy=null,dy=0,st=0;$('grab').addEventListener('pointerdown',e=>{if(e.target.id==='x')return;sy=e.clientY;st=e.timeStamp;dy=0;$('grab').setPointerCapture(e.pointerId);sh.style.transition='none'});
+let sy=null,dy=0,st=0;$('grab').addEventListener('pointerdown',e=>{if(e.target.closest('#x'))return;sy=e.clientY;st=e.timeStamp;dy=0;$('grab').setPointerCapture(e.pointerId);sh.style.transition='none'});
 $('grab').addEventListener('pointermove',e=>{if(sy===null)return;const g=e.clientY-sy;dy=g>0?g:g/6;sh.style.transform=T3(0,dy);$('shade').style.opacity=.5*(1-Math.max(0,dy)/sh.offsetHeight)});
 for(const n of['pointerup','pointercancel'])$('grab').addEventListener(n,e=>{if(sy===null)return;sy=null;sheet(!(dy>110||dy/(e.timeStamp-st+1)>.6))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet(false)});$('shade').addEventListener('click',()=>sheet(false));
@@ -153,13 +153,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(d.say)say(d.say);else if(b.id==='plus'){amt='';money();sheet(true)}else if(b.id==='x')sheet(false)
   else if(d.cat){cat=d.cat;money()}
   else if(d.key){if(d.key==='⌫')amt=amt.slice(0,-1);else if(d.key==='.'?!amt.includes('.'):!/\.\d\d$/.test(amt)&&amt.length<7)amt=(amt==='0'&&d.key!=='.'?'':amt)+(d.key==='.'&&!amt?'0.':d.key);money();const a=$('amt');a.classList.remove('bump');void a.offsetWidth;a.classList.add('bump')}
-  else if(b.id==='save'){if(!parseFloat(amt))return say('צריך סכום.');sheet(false);say(`${parseFloat(amt).toFixed(2)}$ על ${cat}. זה ניסיון, לא נשמר באפליקציה.`)}
+  else if(b.id==='save'){if(!parseFloat(amt))return say('צריך סכום.');sheet(false);say(`$${parseFloat(amt).toFixed(2)} על ${cat}. זה ניסיון, לא נשמר באפליקציה.`)}
   else if(d.home){demo=null;goHome()}});
 
 /* ---------- start ---------- */
 const I={day:'M4 21 9 3M20 21 15 3M12 5v2M12 11v2M12 17v2',pl:'M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12zM12 6.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5',mo:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',jr:'M5 4h11l3 3v13H5zM8 10h8M8 14h6'},ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 $('tabs').innerHTML=`<button data-home="1" aria-pressed="true">${ic(I.day)}היום</button><button data-say="מסך המקומות ייבנה אחרי שנסגור את המסך הזה.">${ic(I.pl)}מקומות</button><button id="plus" aria-label="הוצאה חדשה">${ic('M12 5v14M5 12h14')}</button><button data-say="מסך ההוצאות ייבנה אחרי שנסגור את המסך הזה.">${ic(I.mo)}הוצאות</button><button data-say="היומן ייבנה אחרי שנסגור את המסך הזה.">${ic(I.jr)}יומן</button>`;
-$('keys').innerHTML=[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map(k=>`<button data-key="${k}" ${k==='⌫'?'aria-label="מחיקה"':''}>${k}</button>`).join('');
+$('keys').innerHTML=[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map(k=>`<button data-key="${k}" ${k==='⌫'?'aria-label="מחיקה"':''}>${k==='⌫'?ic('M9 5h12v14H9l-6-7zM12.500 9.500l5 5M17.500 9.500l-5 5'):k}</button>`).join('');
 {let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;$('stars').innerHTML='<svg viewBox="0 0 400 440" preserveAspectRatio="xMidYMin slice" fill="#fff">'+Array.from({length:90},()=>`<circle cx="${(r()*400).toFixed(0)}" cy="${(r()*430).toFixed(0)}" r="${(.4+r()*1.1).toFixed(1)}" opacity="${(.3+r()*.7).toFixed(1)}"/>`).join('')+'</svg>';
 $('clouds').innerHTML=[[60,190,0],[130,130,-24],[200,240,-43],[40,150,-52]].map(([y,w,d])=>`<svg viewBox="0 0 200 74" width="${w}" style="top:${y}px;animation-delay:${d}s;animation-duration:${50+w/6}s"><path d="M24 66C6 66 4 44 24 42 26 22 52 16 64 30 78 4 124 6 130 34 152 24 174 36 170 50 188 52 186 66 172 66z" fill="#fff" fill-opacity=".62" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`).join('')}
 $('wet').innerHTML='<i></i>';$('car').innerHTML=SCENE.car;$('near').innerHTML=SCENE.near();const wheels=[...document.querySelectorAll('#car .w')];money();
@@ -170,7 +170,7 @@ const open=async(box,raw)=>JSON.parse(new TextDecoder().decode(await crypto.subt
 const derive=async(box,pass)=>new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(box.salt),iterations:box.iter},await crypto.subtle.importKey('raw',new TextEncoder().encode(pass.trim().toLowerCase().replace(/[\s-]+/g,'-')),'PBKDF2',false,['deriveBits']),256));
 async function load(){let r=await fetch('trip.enc.json').catch(()=>null);if(!r?.ok){r=await fetch('trip.json');if(!r.ok)throw 0;return r.json()}
   const box=await r.json(),kept=ls('trip-key');if(kept)try{return await open(box,b64(kept))}catch{}
-  return new Promise(done=>{const g=$('gate');g.hidden=false;g.addEventListener('submit',async e=>{e.preventDefault();const m=$('gm'),b=$('gb');b.disabled=true;m.textContent='פותח...';try{const k=await derive(box,$('gp').value),t=await open(box,k);ls('trip-key',btoa(String.fromCharCode(...k)));$('gp').blur();g.hidden=true;done(t)}catch{m.textContent='הסיסמה לא נכונה. נסו שוב.';b.disabled=false}})})}
+  return new Promise(done=>{const g=$('gate');g.hidden=false;g.addEventListener('submit',async e=>{e.preventDefault();const m=$('gm'),b=$('gb');b.disabled=true;m.textContent='פותח';try{const k=await derive(box,$('gp').value),t=await open(box,k);ls('trip-key',btoa(String.fromCharCode(...k)));$('gp').blur();g.hidden=true;done(t)}catch{m.textContent='הסיסמה לא נכונה. נסו שוב.';b.disabled=false}})})}
 async function start(st){try{T=await load()}catch{say('התוכנית לא נטענה. בדקו חיבור ורעננו.');return}
   TRY=T.demo||[];LOC=T.loc;EV=T.events;FLY=T.fly;
   N=T.days.length;prep();if(ls('proto-clean'))app.classList.add('clean');
