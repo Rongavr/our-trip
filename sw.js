@@ -1,5 +1,5 @@
 // Shows the saved copy at once, and refreshes it in the background when there is a network.
-const NAME='trip-v9',FILES=['./','index.html','app.css','app.js','scenery.js','sheet.js','store.js','pages.js','trip.enc.json','manifest.json','heebo-he.woff2','heebo-la.woff2','icon-180.png'];
+const NAME='trip-v10',FILES=['./','index.html','app.css','app.js','scenery.js','sheet.js','store.js','pages.js','trip.enc.json','manifest.json','heebo-he.woff2','heebo-la.woff2','icon-180.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('trip-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

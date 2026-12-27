@@ -4,7 +4,7 @@ const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),T3=(x,y,r
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 // Hebrew text with each English name, number or time held together left to right
-const bi=s=>String(s??'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').split(/([A-Za-z\u00c0-\u024f0-9$#₪](?:[A-Za-z\u00c0-\u024f0-9 .,:;'’&#%$()/+\-–]*[A-Za-z\u00c0-\u024f0-9$%°)])?)/).map((p,i)=>i%2?`<bdi dir="ltr">${esc(p)}</bdi>`:esc(p)).join('');
+const bi=s=>String(s??'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').split(/([A-Za-z\u00c0-\u024f0-9$#₪](?:[A-Za-z\u00c0-\u024f0-9 .,:;'’&#%$()/+\-–—]*[A-Za-z\u00c0-\u024f0-9$%°)])?)/).map((p,i)=>{if(!(i%2))return esc(p);const x=p.endsWith(')')&&!p.includes('(');return`<bdi dir="ltr">${esc(x?p.slice(0,-1):p)}</bdi>${x?')':''}`}).join('');
 const hm=m=>{m=Math.round(m)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},mm=s=>{const[a,b]=s.split(':');return a*60+ +b};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
