@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>אב טיפוס: הטיול שלנו</title>
+<meta name="claude:search" content="A phone prototype of a road trip companion's home screen, in Hebrew. A living sky follows the sun, a draggable day arc carries a magnifying glass lens that snaps to flights and check-ins, a small car drives through scenery that changes by region, and one glass card shows what matters now. Also called a travel app mock-up or design prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101a45"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="הטיול שלנו">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div id="app" class="day">
+<div id="sky"></div><div id="stars" class="fly"></div><div id="grey" class="fly"></div>
+<div id="clouds" class="fly" aria-hidden="true"></div><div id="wet" class="fly" aria-hidden="true"></div>
+<div id="land" aria-hidden="true"><div id="biomes"></div><div id="car" class="fly"></div><div id="near" class="fly"></div><div id="dim"></div></div>
+<div id="days" tabindex="0" aria-label="ימי הטיול, החלקה לצדדים"><div id="rail">
+  <div class="pin" id="back"><div id="glass"><i class="t-day"></i><i class="t-gold"></i><i class="t-night"></i></div></div>
+  <div class="pin" id="front"><div id="seg" role="group" aria-label="מה להציג"></div><div id="cta"></div></div>
+</div></div>
+<div id="lens" class="fly" aria-hidden="true"><div id="zoom"></div><b></b></div><div id="read" role="status"><b></b><span></span></div>
+<div id="try" role="group" aria-label="רגעים לניסיון"></div><button id="eye" aria-label="הסתרה או הצגה של שורת הבדיקה"></button>
+<nav id="tabs"></nav>
+<div id="shade"></div>
+<section id="sheet" role="dialog" aria-label="הוצאה מהירה" inert><div id="grab"><span></span><b>הוצאה מהירה</b><button id="x" aria-label="סגירה">×</button></div><div id="amt">$0</div><div class="cats" id="cats"></div><div class="keys" id="keys"></div><button class="go" id="save">שמירה</button></section>
+<form id="gate" hidden><h1>הטיול שלנו</h1><label for="gp">סיסמה</label><input id="gp" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button class="go" id="gb">פתיחה</button><p id="gm" role="status">צריך להזין פעם אחת בכל טלפון.</p></form>
+<div id="toast" role="status"></div>
+</div>
+<script src="scenery.js"></script><script src="app.js"></script>
+</body></html>
