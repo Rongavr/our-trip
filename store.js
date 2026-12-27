@@ -12,6 +12,11 @@ function put(c,id,v){id=id||rid();const k=c+'/'+id,old=m[k];m[k]={v,u:Math.max(D
 const list=c=>Object.entries(m).filter(([k,r])=>r.v&&k.startsWith(c+'/')).map(([k,r])=>({...r.v,id:k.slice(c.length+1)})),one=(c,id)=>m[c+'/'+id]?.v||null;
 function merge(o){let n=0;for(const k in o){const r=o[k];if(r&&Number.isFinite(r.u)&&(!m[k]||r.u>m[k].u)){m[k]={v:r.v??null,u:r.u};n++}}if(n){set(K,JSON.stringify(m));tell()}return n}
 
+/* ---------- the trip sheet: a script puts a copy next to the phones' files ---------- */
+let plan=null;try{plan=JSON.parse(get('trip-sheet'))}catch{}if(!SHEET.ok(plan?.x))plan=null;let heard=()=>{};
+// a copy that is broken or can't be read leaves the last good one in place, and never stops the two phones
+async function pull(f){if(!f||f.sha===plan?.sha||seen[f.name]===f.sha)return;try{const r=await api(f.name,{},'application/vnd.github.raw+json');if(!r.ok)return;const x=await r.json();seen[f.name]=f.sha;if(!SHEET.ok(x))return;plan={sha:f.sha,x};set('trip-sheet',JSON.stringify(plan));heard();tell()}catch{}}
+
 /* ---------- the other phone: one encrypted file per phone in a private repository ---------- */
 let repo='',soon,busy=false,again=false,state='',at=+get('trip-sync-at')||0;const seen={};
 const token=()=>get('trip-sync')||'';let me=get('trip-phone');if(!me){me=rid();set('trip-phone',me)}
@@ -26,12 +31,13 @@ async function sync(){if(!repo||!token()||!get('trip-key'))return;if(busy){again
     // an empty repository answers 404, and so does a key that can't see it: the first write tells them apart
     if(!r.ok&&r.status!==404)throw 0;const files=r.ok?await r.json():[],blank=!r.ok,mine=files.find(f=>f.name===me+'.json');let bad=0;
     for(const f of files)if(f.name.endsWith('.json')&&f!==mine&&seen[f.name]!==f.sha){const q=await api(f.name,{},'application/vnd.github.raw+json');if(!q.ok)throw 0;try{merge(await unseal(await q.text()));seen[f.name]=f.sha}catch{bad++}}
+    await pull(files.find(f=>f.name==='sheet.data'));
     if(get('trip-dirty')||!mine){drop('trip-dirty');const w=await api(me+'.json',{method:'PUT',body:JSON.stringify({message:'sync',content:btoa(await seal(m)),...(mine?{sha:mine.sha}:{})})}).catch(()=>null);
       if(!w?.ok){set('trip-dirty','1');if(w&&(w.status===401||w.status===403||w.status===404&&blank)){say('auth');return}throw 0}}
     if(bad){say('key');return}at=Date.now();set('trip-sync-at',at);state='';say('ok')}
   catch{say('wait')}finally{busy=false;if(again){again=false;soon=setTimeout(sync,1500)}}}
 addEventListener('online',sync);addEventListener('focus',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());setInterval(()=>document.hidden||sync(),60000);
 navigator.storage?.persist?.().catch(()=>{});
-return{put,list,one,sync,on:f=>subs.push(f),get,set,
+return{put,list,one,sync,on:f=>subs.push(f),plan:()=>plan?.x||null,onPlan:f=>heard=f,get,set,
   setup(r){repo=r||'';sync()},connect(t){if(t)set('trip-sync',t);else drop('trip-sync');state='';return sync()},
   info:()=>({can:!!repo,on:!!token(),state,at})}})();

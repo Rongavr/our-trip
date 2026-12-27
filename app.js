@@ -40,10 +40,11 @@ const shield=(n,what)=>`<svg viewBox="0 0 86 92" role="img" aria-label="${what}"
 const nice=s=>{const[y,m,d]=s.split('-').map(Number);return 'יום '+['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][new Date(y,m-1,d).getDay()]+', '+d+'.'+m};
 
 /* ---------- card ---------- */
-const nav=(q,t)=>({href:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q),t}),toHotel=h=>nav(h.n+', '+h.a,'ניווט למלון');
+const nav=(q,t)=>({href:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q),t}),toHotel=h=>nav([h.n,h.a].filter(Boolean).join(', '),'ניווט למלון');
 const stay=(d,i)=>{const h=hotel(d);return h?{h:h.n,p:[[h.i&&'כניסה מ-'+h.i,h.o&&'יציאה עד '+h.o].filter(Boolean).join(', '),h.c&&'אישור: '+h.c,h.t].filter(Boolean).join('. '),b:toHotel(h)}:{h:i>OFF&&i<41+OFF?'הלינה עוד לא נרשמה':i===42+OFF?'ישנים בבית':'לילה בטיסה',p:''}};
+const flight=f=>({h:'טיסה '+f[0],p:[f[3],f[2]&&'אישור: '+f[2]].filter(Boolean).join('. '),b:f[2]?{copy:f[2],t:'העתקת מספר האישור'}:nav('airport','ניווט לשדה התעופה')});
 function now(d,i){const f=FLY[d.d.slice(5)],h=hotel(d),n=d.ev.find(e=>e.m>=base),m=base;
-  if(f&&m<mm(f[1]))return{k:'המראה '+f[1],h:'טיסה '+f[0],p:f[3]+'. אישור: '+f[2],b:{copy:f[2],t:'העתקת מספר האישור'}};
+  if(f&&m<mm(f[1]))return{k:'המראה '+f[1],...flight(f)};
   if(h&&T.days[i-1]?.h!==d.h&&m<1200)return{k:h.i?'היעד הבא, כניסה מ-'+h.i:'היעד הבא',h:h.n,p:d.a?'בדרך: '+d.a:h.a,b:toHotel(h)};
   if(m>=1035)return{h:d.e||'ערב פתוח',p:h?'לינה: '+h.n:'',b:m>=1200||!h?{write:1,t:'כתיבת רגע ביומן'}:toHotel(h)};
   const p=T.places.filter(p=>d.r.includes(p.r)).sort((a,b)=>(a.p!=='חובה')-(b.p!=='חובה'))[0];
@@ -51,7 +52,7 @@ function now(d,i){const f=FLY[d.d.slice(5)],h=hotel(d),n=d.ev.find(e=>e.m>=base)
 const VIEW={now:['עכשיו',now],plan:['כל היום',d=>({h:d.a||d.f||d.t,p:[d.a&&d.f,d.e&&'בערב: '+d.e].filter(Boolean).join('. '),b:{whole:1,t:'כל פרטי היום'}})],bed:['המלון',stay],warn:['לשים לב',d=>({h:d.w||'אין משהו מיוחד היום',p:''})]};
 // before the flight the first screen is about getting ready
 const PRE={now:['הכנות',()=>{const l=pages.prep(),o=l.filter(x=>!x.done);return{h:o[0]?.t||'הכול מוכן',k:l.length?`${l.length-o.length} מתוך ${l.length} הושלמו`:'',p:'',b:{act:'prep',t:'רשימת ההכנות'}}}],
-  plan:['הטיסה',()=>{const f=FLY[T.first.slice(5)];return f?{k:nice(T.first)+' בשעה '+f[1],h:'טיסה '+f[0],p:f[3]+'. אישור: '+f[2],b:{copy:f[2],t:'העתקת מספר האישור'}}:{h:nice(T.first),p:'',b:{act:'all',t:'פתיחת הלו״ז'}}}],
+  plan:['הטיסה',()=>{const f=FLY[T.first.slice(5)];return f?{k:nice(T.first)+' בשעה '+f[1],...flight(f)}:{h:nice(T.first),p:'',b:{act:'all',t:'פתיחת הלו״ז'}}}],
   bed:['המלון',()=>{const d=T.days.find(hotel),h=hotel(d);return{k:nice(d.d)+(h.i?', כניסה מ-'+h.i:''),h:h.n,p:h.a,b:toHotel(h)}}],
   warn:['לו״ז',()=>({k:nice(T.first)+' עד '+nice(T.last),h:`${N-OFF} ימים`,p:'',b:{act:'all',t:'פתיחת הלו״ז'}})]};
 const views=i=>T.days[i].pre?PRE:VIEW;
@@ -177,7 +178,10 @@ const derive=async(box,pass)=>new Uint8Array(await crypto.subtle.deriveBits({nam
 async function load(){let r=await fetch('trip.enc.json').catch(()=>null);if(!r?.ok){r=await fetch('trip.json');if(!r.ok)throw 0;return r.json()}
   const box=await r.json(),kept=ls('trip-key');if(kept)try{return await open(box,b64(kept))}catch{}
   return new Promise(done=>{const g=$('gate');g.hidden=false;g.addEventListener('submit',async e=>{e.preventDefault();const m=$('gm'),b=$('gb');b.disabled=true;m.textContent='פותח';try{const k=await derive(box,$('gp').value),t=await open(box,k);ls('trip-key',btoa(String.fromCharCode(...k)));$('gp').blur();g.hidden=true;done(t)}catch{m.textContent='הסיסמה לא נכונה. נסו שוב.';b.disabled=false}})})}
-async function start(st){try{T=await load()}catch{say('התוכנית לא נטענה. בדקו חיבור ורעננו.');return}
+let BASE;const lay=()=>{try{return SHEET.apply(BASE,STORE.plan())}catch{return SHEET.apply(BASE,null)}};
+// the sheet changed while the app is open: the same day stays on screen, with the new details
+function replan(){if(drag||!S.length)return setTimeout(replan,1000);const n=lay(),by=new Map(n.days.map(d=>[d.d,d]));for(const k of['hotels','places','events','fly','booked_usd','booked_ils','booked_mxn'])T[k]=n[k];EV=T.events;FLY=T.fly;for(const d of T.days)if(!d.pre){const q=by.get(d.d);for(const k of['h','f','w'])d[k]=q[k]}prep();layout();ctaKey='';cards();pages.redraw()}
+async function start(st){try{T=await load();BASE=T;T=lay()}catch{say('התוכנית לא נטענה. בדקו חיבור ורעננו.');return}
   TRY=T.demo||[];LOC=T.loc;EV=T.events;FLY=T.fly;
   T.first=T.days[0].d;T.last=T.days.at(-1).d;const left=Math.round((new Date(T.first+'T12:00')-new Date(ymd(new Date)+'T12:00'))/864e5);
   if(left>0){OFF=1;TRY.forEach(t=>t.i++);T.days.unshift({d:ymd(new Date),pre:1,t:left===1?'מחר טסים':left===2?'עוד יומיים לטיול':`עוד ${left} ימים לטיול`,r:[],h:'',f:'',a:'',e:'',w:''})}
@@ -185,7 +189,7 @@ async function start(st){try{T=await load()}catch{say('התוכנית לא נט�
   $('front').insertAdjacentHTML('beforebegin',T.days.map((d,i)=>`<article class="day-s"><header class="hd">${d.pre?shield(left,left+' ימים לטיסה'):shield(i+1-OFF,'יום '+(i+1-OFF))}<div><h1>${bi(d.t)}</h1><p><span>${bi(nice(d.d))}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></p></div><button data-all="1" aria-label="לו״ז הטיול"></button></header><div class="arc" role="img" aria-label="${esc('קשת היום. זריחה '+hm(d.rise)+', שקיעה '+hm(d.set)+d.ev.map(e=>', '+e.t+' '+hm(e.m)).join(''))}"></div><section class="body"></section></article>`).join(''));
   S=[...slides()].map(el=>({el,hd:el.querySelector('.hd'),sub:el.querySelector('.hd p span'),arc:el.querySelector('.arc'),body:el.querySelector('.body')}));rail.prepend($('front'));rail.prepend($('back'));
   pages=PAGES({T,$,bi,esc,nice,ymd,say,sheet,wake,today:()=>T.days[di]});
-  const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));di=x<0?N-1:x;base=n.getHours()*60+n.getMinutes();STORE.on(cards);
+  const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));di=x<0?N-1:x;base=n.getHours()*60+n.getMinutes();STORE.on(cards);STORE.onPlan(replan);
   if(st){di=st.di;base=st.base;pick=st.pick;moment=-1}
   clk.t=base;clk.x=calm||st?base:base-150;tryRow();segs();if(!TRY.length)app.classList.add('clean','real');layout();cards();weather();
   new ResizeObserver(()=>{if(app.clientWidth!==W||app.clientHeight!==H)layout()}).observe(app);
