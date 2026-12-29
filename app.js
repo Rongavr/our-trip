@@ -191,7 +191,7 @@ async function start(st){try{T=await load();BASE=T;T=lay()}catch{say('התוכנ
   pages=PAGES({T,$,bi,esc,nice,ymd,say,sheet,wake,today:()=>T.days[di]});
   const n=new Date,x=T.days.findIndex(d=>d.d===ymd(n));di=x<0?N-1:x;base=n.getHours()*60+n.getMinutes();STORE.on(cards);STORE.onPlan(replan);
   if(st){di=st.di;base=st.base;pick=st.pick;moment=-1}
-  clk.t=base;clk.x=calm||st?base:base-150;tryRow();segs();if(!TRY.length)app.classList.add('clean','real');layout();cards();weather();
+  clk.t=base;clk.x=calm||st?base:base-150;tryRow();segs();if(!TRY.length)app.classList.add('clean','real');layout();cards();weather();if(T.geo&&location.hash==='#maps')pages.show('places','map');
   new ResizeObserver(()=>{if(app.clientWidth!==W||app.clientHeight!==H)layout()}).observe(app);
   // follows the phone's own clock and date. A new day moves the screen to it, but never under an open form
   let date=ymd(new Date);const busy=()=>drag||sh.classList.contains('up')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');

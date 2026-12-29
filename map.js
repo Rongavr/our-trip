@@ -65,8 +65,30 @@ function card(){if(!box)return;const e=box.querySelector('.mc');
   if(sel?.id){const p=T.places.find(p=>p.id===sel.id);if(p){const on=S.one('visited',p.id);e.innerHTML=`<button class="cl" data-mapx="1" aria-label="סגירת הפרטים">${X}</button><b>${bi(p.n)}</b><p>${p.p==='חובה'?'חובה, ':''}${bi([p.c,p.t].filter(Boolean).join(', '))}${far(G.p[p.id])}</p>${p.d?`<p>${bi(p.d)}</p>`:''}<div class="acts">${go(p.n+', '+p.r)}<button class="btn" data-been="${esc(p.id)}">${on?'ביטול הסימון':'היינו כאן'}</button></div>`;return}sel=null}
   if(sel){const s=ST[sel.i],h=T.hotels[s.h],dn=d=>+d.slice(8)+'.'+ +d.slice(5,7),q=h?[h.n,h.a].filter(Boolean).join(', '):s.r;e.innerHTML=`<button class="cl" data-mapx="1" aria-label="סגירת הפרטים">${X}</button><b>${bi(T.reg[s.r]||s.r)}</b><p>${bi(s.from===s.to?dn(s.from):'לילות '+dn(s.from)+' עד '+dn(s.to))}${far(s.c)}</p><p>${bi(h?h.n:'הלינה עוד לא נרשמה')}</p><div class="acts">${go(q)}</div>`;return}
   const{done,live}=progress(),d=T.days.find(d=>d.d===day),dl=legs.filter(l=>l.d===day&&l.k==='car').reduce((s,l)=>s+l.len,0),left=live&&day===real()?legs.filter(l=>l.d===day&&l.k==='car').reduce((s,l)=>s+l.len,0)-(done-drive.reduce((s,l)=>s+(l.d<day?l.len:0),0)):0;
-  e.innerHTML=`<b>${bi(d&&scope==='day'?d.t:done?'המסלול שלנו':'המסלול שמחכה לנו')}</b><p>${d&&scope==='day'?(left>1?`נשארו היום ${num(left)}`:dl>25?`היום בנסיעה: ${num(dl)}`:'בלי נסיעה ארוכה היום'):done?`נסענו ${num(done)} מתוך ${num(total)}`:`${num(total)} נסיעה, ${ST.length} תחנות`}</p><div class="bar" aria-hidden="true"><i style="transform:scaleX(${Math.min(1,done/total).toFixed(4)})"></i></div><small>${me?'המיקום שלכם בזמן אמת':planned()?'הרכב עומד לפי התוכנית. להפעלת המיקום החי לוחצים על הכוונת.':'במהלך הטיול הקו שמאחוריכם ייצבע, והרכב יעמוד איפה שאתם.'}</small>`}
+  e.innerHTML=`<b>${bi(d&&scope==='day'?d.t:done?'המסלול שלנו':'המסלול שמחכה לנו')}</b><p>${d&&scope==='day'?(left>1?`נשארו היום ${num(left)}`:dl>25?`היום בנסיעה: ${num(dl)}`:'בלי נסיעה ארוכה היום'):done?`נסענו ${num(done)} מתוך ${num(total)}`:`${num(total)} נסיעה, ${ST.length} תחנות`}</p><div class="bar" aria-hidden="true"><i style="transform:scaleX(${Math.min(1,done/total).toFixed(4)})"></i></div><small>${me?'המיקום שלכם בזמן אמת':planned()?'הרכב עומד לפי התוכנית. להפעלת המיקום החי לוחצים על הכוונת.':'במהלך הטיול הקו שמאחוריכם ייצבע, והרכב יעמוד איפה שאתם.'}</small>${scope==='all'?saver():''}`}
 const X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',AIM='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+
+/* ---------- a copy of the map for places with no reception ---------- */
+// OpenFreeMap allows saving an area when a person starts it: up to 3,000 tiles and 50 MB each time, 4 at once.
+// What doesn't fit in one go waits for another tap.
+const SAVED='map-saved',MOST=2900,BYTES=47e6,key=t=>'https://tiles.openfreemap.org/saved/'+t;let list=null,left=null,job=null;
+function wanted(){if(list)return list;const all=new Set,add=(p,z,r)=>{const n=2**z,q=r/(40075*Math.cos(p[0]*R)/n),s=Math.sin(p[0]*R),x=(p[1]+180)/360*n,y=(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n;for(let i=Math.floor(x-q);i<=x+q;i++)for(let j=Math.floor(y-q);j<=y+q;j++)all.add(z+'/'+i+'/'+j)};
+  // a region with a double name is open country: parks and coast. There the map is kept down to the trails, and along the roads that lead there
+  const wild=T.places.filter(p=>p.r.includes(' / ')&&G.p[p.id]).map(p=>G.p[p.id]),near=(p,d)=>wild.some(w=>km(w,p)<d),up=(p,z,r)=>{for(let i=0;i<=z;i++)add(p,i,r)};
+  for(const l of drive){const pts=l.p.flatMap((b,i)=>{if(!i)return[b];const a=l.p[i-1],n=Math.ceil(km(a,b));return Array.from({length:n},(_,k)=>[a[0]+(b[0]-a[0])*(k+1)/n,a[1]+(b[1]-a[1])*(k+1)/n])}),far=pts.some(p=>near(p,40));
+    for(const p of pts){up(p,far?12:9,2);if(near(p,20)){add(p,13,1);add(p,14,.5)}}}
+  for(const p of wild){up(p,12,8);add(p,13,6);add(p,14,3)}
+  return list=[...all].sort((a,b)=>parseInt(a)-parseInt(b))}
+const missing=async()=>{const c=await caches.open(SAVED),have=new Set((await c.keys()).map(q=>q.url.split('/saved/')[1]));return wanted().filter(t=>!have.has(t))};
+const count=()=>self.caches&&missing().then(m=>{left=m.length;card()}).catch(()=>{});
+const saver=()=>left===null?'':job?`<div class="sv"><p>שומר את המפות. משאירים את המסך פתוח. <bdi dir="ltr">${job.pc}%</bdi></p><div class="bar"><i style="transform:scaleX(${job.pc/100})"></i></div></div>`:left?`<div class="sv"><button class="btn main wide" data-save="1">${left<wanted().length?'המשך הורדת המפות':'הורדת הפארקים והדרכים'}</button><small>${left<wanted().length?'חלק כבר שמור. לחיצה מביאה את השאר.':'פעם אחת, ב-Wi-Fi. אחר כך המפה עובדת שם גם בלי קליטה.'}</small></div>`:'<small class="sv">הפארקים והדרכים שמורים בטלפון הזה.</small>';
+async function save(){if(job)return;job={pc:0};card();let lock=null,size=0,done=0,bad=0;try{
+    lock=await navigator.wakeLock?.request('screen').catch(()=>null);const todo=(await missing()).slice(0,MOST),total=todo.length,url=(await(await fetch(TILES)).json()).tiles[0],c=await caches.open(SAVED);
+    const one=async()=>{while(todo.length&&size<BYTES&&bad<12){const t=todo.shift(),[z,x,y]=t.split('/');try{const r=await fetch(url.replace('{z}',z).replace('{x}',x).replace('{y}',y),{cache:'no-store',signal:AbortSignal.timeout?.(30000)});if(!r.ok&&r.status!==404)throw 0;
+          const b=r.status===200?await r.arrayBuffer():null;size+=+r.headers.get('content-length')||b?.byteLength||0;await c.put(key(t),new Response(b,{status:b?200:204,headers:{'content-type':'application/x-protobuf'}}));bad=0}catch(e){if(e?.name==='QuotaExceededError')throw e;bad++;await new Promise(r=>setTimeout(r,500))}
+        const pc=Math.floor(++done/total*100);if(job&&pc!==job.pc){job.pc=pc;card()}}};
+    await Promise.all([one(),one(),one(),one()])}catch(e){bad=e?.name==='QuotaExceededError'?-1:99}
+  lock?.release?.().catch(()=>{});job=null;await count();say(bad<0?'אין מספיק מקום פנוי בטלפון.':bad>11?'ההורדה נעצרה. בדקו את הרשת ולחצו שוב.':left?'החלק הזה נשמר. לחצו שוב להמשך.':'המפות שמורות בטלפון הזה.')}
 
 /* ---------- moving the map ---------- */
 const pad=()=>({top:92,left:44,right:44,bottom:box.clientHeight-(box.querySelector('.mb')?.offsetTop||box.clientHeight-280)+20});
@@ -98,11 +120,11 @@ async function build(el){upright();gl=await import('./lib/maplibre-gl.mjs');gl.s
 let shell=null,building=null;
 function mount(host){box=host;const t=today(),was=day;day=t.pre?null:t.d;if(was!==day||!shell){scope=day?'day':'all';sel=null}
   if(!shell){shell=document.createElement('div');shell.id='mapbox';shell.innerHTML=`<div id="map" role="application" aria-label="מפת המסלול"></div><div class="mb"><div class="mr"><div class="ms"></div><button class="mf" data-locate="1" aria-label="איפה אנחנו עכשיו">${AIM}</button></div><div class="mc" role="status"></div><p class="cr" dir="ltr">OpenFreeMap <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p></div>`}
-  host.append(shell);const fresh=was!==day;scopes();ST=stops();card();
+  host.append(shell);const fresh=was!==day;scopes();ST=stops();card();count();
   (building||=build($('map')).then(()=>{aim(false)}).catch(()=>{building=null;map=null;shell.querySelector('#map').innerHTML='';box.querySelector('.mc').innerHTML='<b>המפה לא נטענה</b><p>צריך רשת בפעם הראשונה. אחר כך היא עובדת גם בלי.</p>'})).then(()=>{if(!map||!shell.isConnected)return;map.resize();if(skin!==mood()||day!==drawn){drawn=day;ready=false;map.setStyle(style())}refresh();if(fresh)aim(false);if(S.get('trip-geo'))locate()})}
 let drawn=null;
 const scopes=()=>{const e=shell.querySelector('.ms');e.innerHTML=day?[['all','כל המסלול'],['day',day===real()?'היום':nice(day).split(', ')[1]]].map(([k,t])=>`<button data-scope="${k}" aria-pressed="${k===scope}">${bi(t)}</button>`).join(''):''};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.scope){scope=d.scope;sel=null;follow=false;scopes();card();map&&aim(true)}else if(d.locate)locate(true);else if(d.mapx){sel=null;card()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.scope){scope=d.scope;sel=null;follow=false;scopes();card();map&&aim(true)}else if(d.save)save();else if(d.locate)locate(true);else if(d.mapx){sel=null;card()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(shell?.isConnected&&shell.checkVisibility?.()!==false&&S.get('trip-geo'))locate()});
 // the network is back: ask for the streets again
 addEventListener('online',()=>{if(map&&ready){wait=0;ready=false;map.setStyle(style(),{diff:false})}});

@@ -125,3 +125,4 @@ dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:1
 .cl{float:left;width:44px;height:44px;margin:-8px 4px 0 -10px;display:grid;place-items:center}
 .box .cr{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;color:var(--mut);background:var(--panel);border-radius:8px;padding:1px 8px}.cr a{color:inherit}
 .clean:has(.tomap) #eye{display:none}
+.mc .sv{margin-top:10px}.mc .sv .btn+small{margin-top:6px}
