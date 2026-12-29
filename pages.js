@@ -9,7 +9,7 @@ const now=()=>ymd(new Date),rates=()=>({USD:3.3058,MXN:.1664,...S.one('settings'
 // one segmented control for the whole app
 const seg=(name,label,opts,val)=>`<div class="seg" role="group" aria-label="${label}" style="--n:${opts.length};--i:${opts.findIndex(o=>o[0]===val)}">${opts.map(o=>`<button type="button" data-seg="${name}" data-v="${esc(o[0])}" aria-pressed="${o[0]===val}">${bi(o[1])}</button>`).join('')}</div>`;
 const move=b=>{const g=b.parentElement,l=[...g.children];g.style.setProperty('--i',l.indexOf(b));l.forEach(x=>x.setAttribute('aria-pressed',x===b))};
-let page='day',reg='*',cat='',q='',tab='rec',anchor='me',open='',E=null,J=null,sure=false,dup='';
+let page='day',reg='*',cat='',q='',tab='rec',live=null,anchor='me',open='',E=null,J=null,sure=false,dup='';
 
 /* ---------- places ---------- */
 const seen=()=>new Set(S.list('visited').map(v=>v.id)),all=()=>[...T.places,...S.list('places').map(p=>({...p,own:1}))];
@@ -21,7 +21,9 @@ function plist(){const s=seen(),base=all().filter(p=>reg==='*'||p.r===reg),cs=[.
   $('pl').innerHTML=l.map(p=>place(p,s.has(p.id))).join('')||`<li class="none">${reg==='*'||base.length?'לא נמצא מקום מתאים.':'אין עדיין המלצות לאזור הזה.'}</li>`}
 function need(){const h=stay();if(!h)anchor='me';return`${h?seg('anchor','ליד מה לחפש',[['me','לידי'],['hotel','ליד המלון']],anchor):''}<ul class="ls">${NEED.map(n=>`<li><a class="rw" target="_blank" rel="noopener" href="${esc(maps(n[1]+(anchor==='hotel'&&h?' near '+(h.a||h.n):' near me')))}"><b>${bi(n[0])}</b>${ic('M14 6l-6 6 6 6')}</a></li>`).join('')}</ul>`}
 const stay=()=>T.hotels[today().h];
-function places(){$('b-places').innerHTML=seg('tab','מה להציג',[['rec','המלצות'],['need','צריך עכשיו']],tab)+(tab==='need'?`<div id="nd">${need()}</div>`:
+const TABS=[['rec','המלצות'],['need','צריך עכשיו'],...(T.geo?[['map','מפה']]:[])];
+function places(){const b=$('b-places'),m=tab==='map';b.classList.toggle('mapped',m);if(m){b.innerHTML=seg('tab','מה להציג',TABS,tab);return(live||=MAP({T,$,bi,esc,nice,ymd,say,today,calm})).mount(b)}live?.leave();
+  b.innerHTML=seg('tab','מה להציג',TABS,tab)+(tab==='need'?`<div id="nd">${need()}</div>`:
   `<div class="two"><label><span>אזור</span><select id="pr"><option value="*">כל האזורים</option>${regs().map(r=>`<option value="${esc(r)}">${esc(T.reg[r]||r)}</option>`).join('')}</select></label><label><span>חיפוש</span><input id="pq" type="search" enterkeyhint="search" autocomplete="off"></label></div><div class="cats run" id="pc"></div><ul class="ls" id="pl"></ul><button class="btn wide" data-addplace="1">הוספת מקום</button>`);
   if(tab==='rec'){$('pr').value=reg;$('pq').value=q;plist()}}
 function placeForm(){sheet('הוספת מקום',`<form id="pf"><label><span>שם</span><input id="pn" required maxlength="90" autocomplete="off"></label><label><span>למה כדאי</span><input id="pd" maxlength="200" autocomplete="off"></label><label><span>אזור</span><select id="pfr">${regs().map(r=>`<option value="${esc(r)}">${esc(T.reg[r]||r)}</option>`).join('')}</select></label><button class="go">הוספת המקום</button></form>`);$('pfr').value=reg==='*'?today().r.at(-1)||regs()[0]:reg}
@@ -70,15 +72,15 @@ const linkForm=()=>sheet('חיבור הטלפון',`<form id="lf"><label><span>�
 
 /* ---------- moving between them ---------- */
 const DRAW={places,money,log},app=$('app');
-function show(p){const from=page;page=p;document.querySelectorAll('#tabs [data-page]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page===p));
-  if(p==='places'&&from!=='places'){const r=today().r.at(-1)||'*';if(r!==reg){reg=r;cat='';q=''}open='';tab='rec'}
+function show(p,at){const from=page;page=p;document.querySelectorAll('#tabs [data-page]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page===p));
+  if(p==='places'&&from!=='places'){const r=today().r.at(-1)||'*';if(r!==reg){reg=r;cat='';q=''}open='';tab=at||'rec'}else if(at)tab=at;if(p!=='places')live?.leave();
   for(const k in DRAW){const e=$('p-'+k),on=k===p;if(on){DRAW[k]();e.lastElementChild.scrollTop=0}e.classList.toggle('on',on);e.inert=!on}
   app.classList.toggle('paged',p!=='day');$('days').inert=p!=='day';wake()}
 // a change from the other phone never redraws a field that is being typed in
-const redraw=()=>{if($('rl'))$('rl').innerHTML=plan();if(page==='day')return;const a=document.activeElement,box=$('b-'+page);if(box.contains(a)&&/INPUT|SELECT/.test(a.tagName)){if(page==='places'&&tab==='rec')plist();return}const y=box.scrollTop;DRAW[page]();box.scrollTop=y};S.on(redraw);
+const redraw=()=>{if($('rl'))$('rl').innerHTML=plan();if(page==='day')return;if(page==='places'&&tab==='map')return live?.refresh();const a=document.activeElement,box=$('b-'+page);if(box.contains(a)&&/INPUT|SELECT/.test(a.tagName)){if(page==='places'&&tab==='rec')plist();return}const y=box.scrollTop;DRAW[page]();box.scrollTop=y};S.on(redraw);
 const confirmed=(b,t)=>{if(sure)return true;sure=true;b.textContent=t;return false};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.page)show(d.page);
+  if(d.page)show(d.page);else if(d.map)show('places','map');
   else if(d.seg){move(b);const v=d.v;({cur:()=>{E.cur=v;amount()},who:()=>{E.who=v;S.set('trip-who',v)},jwho:()=>{J.who=v;S.set('trip-who',v)},tip:()=>{E.tip=+v;amount()},tab:()=>{tab=v;setTimeout(places,calm?0:180)},anchor:()=>{anchor=v;setTimeout(()=>$('nd')&&($('nd').innerHTML=need()),calm?0:180)}})[d.seg]()}
   else if('pcat'in d){cat=d.pcat;const x=$('pc').scrollLeft;plist();$('pc').scrollLeft=x}
   else if(d.open){open=open===d.open?'':d.open;plist();$('pl').querySelector(`[data-open="${CSS.escape(d.open)}"]`)?.focus({preventScroll:true})}
