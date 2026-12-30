@@ -1,5 +1,5 @@
 // Shows the saved copy at once, and refreshes it in the background when there is a network.
-const NAME='trip-v12',STREETS='map-streets',SAVED='map-saved',KEEP=1500,FILES=['./','index.html','app.css','app.js','scenery.js','sheet.js','store.js','pages.js','map.js','map-base.json','lib/maplibre-gl.mjs','lib/maplibre-gl-worker.mjs','trip.enc.json','manifest.json','heebo-he.woff2','heebo-la.woff2','icon-180.png'];
+const NAME='trip-v13',STREETS='map-streets',SAVED='map-saved',KEEP=1500,FILES=['./','index.html','app.css','app.js','scenery.js','sheet.js','store.js','voice.js','pages.js','map.js','map-base.json','lib/maplibre-gl.mjs','lib/maplibre-gl-worker.mjs','trip.enc.json','manifest.json','heebo-he.woff2','heebo-la.woff2','icon-180.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('trip-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='GET'&&u.hostname==='tiles.openfreemap.org'){if(e.request.cache!=='no-store')e.respondWith(streets(e,u));return};if(e.request.method!=='GET'||u.origin!==location.origin)return;

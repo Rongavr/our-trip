@@ -1,6 +1,6 @@
 // The three other screens and everything that opens from the bottom. app.js hands over the trip and the sheet.
 const PAGES=({T,$,bi,esc,nice,ymd,say,sheet,today,wake})=>{
-const S=STORE,CUR={USD:'$',MXN:'MX$',ILS:'₪'},CUT={USD:'דולר',MXN:'פזו',ILS:'שקל'},CATS=['אוכל','קניות','דלק ונסיעות','לינה','אטרקציות','אחר'],ORD={'חובה':0,'גבוה':1,'מותנה':2,'אופציה':3};
+const S=STORE,V=VOICE,MIC='M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21',CUR={USD:'$',MXN:'MX$',ILS:'₪'},CUT={USD:'דולר',MXN:'פזו',ILS:'שקל'},CATS=['אוכל','קניות','דלק ונסיעות','לינה','אטרקציות','אחר'],ORD={'חובה':0,'גבוה':1,'מותנה':2,'אופציה':3};
 const NEED=[['תחנת דלק','gas station'],['סופרמרקט','supermarket'],['Target','Target'],['Walmart','Walmart'],['בית מרקחת','pharmacy'],['כביסה','laundromat'],['חניה','parking'],['רופא דחוף','urgent care'],['כספומט','ATM bank'],['ציוד טיולים','outdoor gear store']];
 const maps=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),web=u=>/^https:\/\//.test(u||'');
 const ltr=s=>`<bdi dir="ltr">${esc(s)}</bdi>`,cash=(n,c)=>ltr(CUR[c]+(+n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})),nis=n=>ltr('₪'+Math.round(n).toLocaleString('en-US'));
@@ -48,9 +48,24 @@ function keep(){if(!E)return;const a=full();if(!a)return say('צריך סכום.
   if(!S.put('expenses',E.id,v))return say('לא נשמר, אין מקום פנוי בטלפון.');E=null;sheet(null);say('נשמר: '+CUR[v.cur]+a.toFixed(2))}
 
 /* ---------- journal ---------- */
-function log(){const l=S.list('journal');$('b-log').innerHTML=`<button class="btn wide main" data-jr="">כתיבת רגע</button>${byDay(l).map(g=>`<h3><span>${bi(nice(g[0].day))}</span></h3><ul class="ls">${g.map(j=>`<li><button class="rw jr" data-jr="${esc(j.id)}"><span><small>${esc(j.who)}</small><q>${bi(j.text)}</q></span></button></li>`).join('')}</ul>`).join('')||'<p class="none">עוד לא כתבתם. מה הפתיע, מה הצחיק, מה השתבש.</p>'}`}
+function log(){const l=S.list('journal'),w=V.waiting();$('b-log').innerHTML=`<div class="two"><button class="btn main" data-rec="1">${ic(MIC)}הקלטה</button><button class="btn" data-jr="">כתיבת רגע</button></div>${w?`<p class="none">${w===1?'הקלטה אחת מחכה':w+' הקלטות מחכות'} לרשת. ${S.info().on?(w===1?'היא תעלה':'הן יעלו')+' כשהאפליקציה תהיה פתוחה.':'צריך לחבר את הטלפון במסך הוצאות.'}</p>`:''}${byDay(l).map(g=>`<h3><span>${bi(nice(g[0].day))}</span></h3><ul class="ls">${g.map(j=>`<li><button class="rw jr" data-jr="${esc(j.id)}"><span><small>${esc(j.who)}</small>${j.voice?`<b class="vo">${ic(MIC)}<span>הקלטה${j.voice.sec?', '+ltr(clock(j.voice.sec)):''}</span></b>`:''}${j.text?`<q>${bi(j.text)}</q>`:''}</span></button></li>`).join('')}</ul>`).join('')||'<p class="none">עוד אין כאן כלום. מה הפתיע, מה הצחיק, מה השתבש.</p>'}`}
 function moment(id){const o=id&&S.one('journal',id);sure=false;J=o?{...o,id}:{who:who(),day:today().d,text:S.get('trip-draft')||''};
-  sheet(o?'עריכת רגע':'רגע חדש',`<form id="jf"><div class="two"><input id="jday" type="date" aria-label="יום">${seg('jwho','מי כותב',T.who.map(w=>[w,w]),J.who)}</div><textarea id="jt" rows="7" required maxlength="4000" aria-label="מה קרה"></textarea><div class="end2"><button class="go">שמירת הרגע</button>${o?'<button type="button" class="btn" id="rm-jr">מחיקה</button>':''}</div></form>`);$('jt').value=J.text;$('jday').value=J.day}
+  const v=J.voice;sheet(v?'הקלטה':o?'עריכת רגע':'רגע חדש',`<form id="jf">${v?`<div id="ja"><p class="none">טוען את ההקלטה</p></div>`:''}<div class="two"><input id="jday" type="date" aria-label="יום">${seg('jwho','מי כותב',T.who.map(w=>[w,w]),J.who)}</div><textarea id="jt" rows="${v?3:7}" ${v?'placeholder="אפשר להוסיף כמה מילים"':'required'} maxlength="4000" aria-label="מה קרה"></textarea><div class="end2"><button class="go">${v?'שמירה':'שמירת הרגע'}</button>${o?'<button type="button" class="btn" id="rm-jr">מחיקה</button>':V.can()?`<button type="button" class="btn" data-rec="1">${ic(MIC)}הקלטה</button>`:''}</div></form>`);$('jt').value=J.text||'';$('jday').value=J.day;
+  if(v)V.get(v.f).then(b=>{if(J?.voice?.f!==v.f||!$('ja'))return;URL.revokeObjectURL(heard);heard=URL.createObjectURL(b);$('ja').innerHTML=`<audio controls preload="auto" src="${heard}"></audio>`}).catch(()=>{if($('ja'))$('ja').innerHTML='<p class="none">ההקלטה עוד לא כאן. היא תגיע מהטלפון השני כשתהיה רשת בשניהם.</p>'})}
+// recording starts with the press. Closing the sheet, a phone call and leaving the app all save what was said so far
+let heard='',stop=null,asking=false,file=false;const MAX=180,clock=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+async function keepVoice(blob,sec,at){try{const f=await V.add(blob);if(!S.put('journal','',{text:'',voice:{f,sec},day:today().d,at,who:who()})){V.remove(f);throw 0}say('ההקלטה נשמרה ביומן.');V.send()}catch{say('לא נשמר, אין מקום פנוי בטלפון.')}}
+const fileRow=()=>`<label class="btn wide">הוספת קובץ קול<input id="vf" type="file" accept="audio/*,.m4a" hidden></label>`;
+async function rec(){if(stop||asking)return;file=false;const at=new Date().toISOString();
+  sheet('הקלטה',`<div id="rec"><p id="rt" role="timer">0:00</p><p id="rm" role="status">${V.can()?'מחכה למיקרופון':'אי אפשר להקליט כאן. אפשר להקליט ב-Voice Memos ולהוסיף את הקובץ.'}</p></div>${V.can()?`<button class="go" id="rs" disabled><span>סיום ושמירה</span></button>`:''}${fileRow()}`);
+  if(!V.can())return;asking=true;const mine=$('rec'),open=()=>mine.isConnected&&$('sheet').classList.contains('up');
+  try{const s=await V.record({max:MAX,tick(n,ok){if(!open())return stop?.();$('rt').textContent=clock(n);$('rm').textContent=!ok&&n>4?'המיקרופון לא מגיב. אפשר לסגור את האפליקציה לגמרי ולפתוח, או להוסיף קובץ קול.':n>MAX-20?'עוד רגע נגמר הזמן':'מקליט'},
+      end(blob,sec){stop=null;if(file)return;if(open())sheet(null);if(blob)keepVoice(blob,sec,at);else say('לא נקלט קול. נסו שוב.')}});
+    stop=s;if(!open())return s();mine.classList.add('on');$('rs').disabled=false}
+  catch(e){stop=null;if(open())$('rm').textContent=e?.name==='NotAllowedError'?'אין אישור למיקרופון. מאשרים בחלון שנפתח, או בהגדרות האייפון.':'המיקרופון לא נפתח. אפשר לסגור את האפליקציה לגמרי ולפתוח, או להוסיף קובץ קול.'}
+  finally{asking=false}}
+const lengthOf=f=>new Promise(ok=>{const a=new Audio(),u=URL.createObjectURL(f),out=n=>{URL.revokeObjectURL(u);ok(Number.isFinite(n)?Math.round(n):0)};a.onloadedmetadata=()=>out(a.duration);a.onerror=()=>out(0);setTimeout(()=>out(0),3000);a.src=u});
+async function fromFile(f){if(!f)return;if(f.size>2e7)return say('הקובץ גדול מדי. עד 20 מגה.');const n=await lengthOf(f);sheet(null);await keepVoice(f,n,new Date().toISOString())}
 
 /* ---------- the whole day ---------- */
 function whole(d,i){const h=T.hotels[d.h],rows=[['קבוע',[d.f,...(T.fixed||[]).filter(f=>f.day===d.d).sort((a,b)=>a.time.localeCompare(b.time)).map(f=>f.time+' '+f.text)].filter(Boolean)],['ביום',[d.a]],['בערב',[d.e]],['לינה',h?[h.n,h.a,[h.i&&'כניסה מ-'+h.i,h.o&&'יציאה עד '+h.o].filter(Boolean).join(', '),h.c&&'אישור: '+h.c,h.t]:[]],['לשים לב',[d.w]]];
@@ -88,18 +103,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.rmplace){if(confirmed(b,'למחוק את המקום?')){sure=false;open='';S.put('places',d.rmplace,null)}}
   else if(d.tick){const x=prep().find(x=>x.id===d.tick);S.put('prep',x.id,{t:x.t,done:!x.done,...(x.own?{own:1}:{})})||say('הסימון לא נשמר.')}
   else if(d.addplace)placeForm();else if(d.link)linkForm()
-  else if(b.id==='plus')expense();else if(d.ex)expense(d.ex);else if('jr'in d)moment(d.jr)
+  else if(b.id==='plus')expense();else if(d.ex)expense(d.ex);else if('jr'in d)moment(d.jr);else if(d.rec)rec();else if(b.id==='rs')stop?.()
   else if(d.ecat){E.cat=d.ecat;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
   else if(d.key){const k=d.key;let a=E.amt;if(k==='del')a=a.slice(0,-1);else if(k==='.'?!a.includes('.'):!/\.\d\d$/.test(a)&&a.length<8)a=(a==='0'&&k!=='.'?'':a)+(k==='.'&&!a?'0.':k);E.amt=a;amount();const s=$('amt');s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}
   else if(b.id==='save')keep()
   else if(b.id==='rm-ex'){if(confirmed(b,'למחוק?')){S.put('expenses',E.id,null);E=null;sheet(null);say('ההוצאה נמחקה.')}}
-  else if(b.id==='rm-jr'){if(confirmed(b,'למחוק?')){S.put('journal',J.id,null);J=null;sheet(null);say('הרגע נמחק.')}}});
+  else if(b.id==='rm-jr'){if(confirmed(b,'למחוק?')){S.put('journal',J.id,null);if(J.voice)V.remove(J.voice.f);J=null;sheet(null);say('הרגע נמחק.')}}});
+document.addEventListener('click',e=>{if(e.target.id!=='vf')return;file=true;stop?.();const m=$('rm');if(m){m.textContent='בוחרים קובץ קול';$('rec').classList.remove('on');$('rs')?.setAttribute('disabled','')}});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pq'){q=t.value;plist()}else if(t.id==='what')E.what=t.value;else if(t.id==='jt'&&!J.id)S.set('trip-draft',t.value)});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='pr'){reg=t.value;cat='';open='';plist();t.blur()}else if(t.id==='eday')E.day=t.value||now()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='pr'){reg=t.value;cat='';open='';plist();t.blur()}else if(t.id==='eday')E.day=t.value||now();else if(t.id==='vf')fromFile(t.files[0])});
 document.addEventListener('submit',e=>{const id=e.target.id;if(!['pf','jf','rf','lf','of'].includes(id))return;e.preventDefault();document.activeElement?.blur?.();
   if(id==='pf'){const n=$('pn').value.trim(),r=$('pfr').value;if(!n)return;if(!S.put('places','',{n,d:$('pd').value.trim(),r,c:'הוספנו',p:'גבוה',t:'',m:maps(n+', '+r)}))return say('המקום לא נשמר.');reg=r;cat='';q='';sheet(null);places();say('המקום נוסף.')}
-  else if(id==='jf'){const text=$('jt').value.trim();if(!text)return;if(!S.put('journal',J.id,{text,day:$('jday').value||now(),at:J.at||new Date().toISOString(),who:J.who}))return say('לא נשמר, אין מקום פנוי בטלפון.');if(!J.id)S.set('trip-draft','');sheet(null);say('הרגע נשמר ביומן.')}
+  else if(id==='jf'){const text=$('jt').value.trim();if(!text&&!J.voice)return;if(!S.put('journal',J.id,{text,...(J.voice?{voice:J.voice}:{}),day:$('jday').value||now(),at:J.at||new Date().toISOString(),who:J.who}))return say('לא נשמר, אין מקום פנוי בטלפון.');if(!J.id)S.set('trip-draft','');sheet(null);say('הרגע נשמר ביומן.')}
   else if(id==='of'){const t=$('on').value.trim();if(t&&S.put('prep','',{t,done:false,own:1}))$('on').value=''}
   else if(id==='rf'){const u=num($('ru').value),m=num($('rm').value);if(!u||!m)return say('צריך שני שערים.');S.put('settings','rates',{USD:u,MXN:m})&&say('השערים עודכנו, לרישומים חדשים בלבד.')}
   else{S.connect($('lk').value.trim()).then(()=>{const s=S.info().state;say(s==='ok'?'הטלפון מחובר.':s==='auth'?'המפתח לא התקבל.':'אין חיבור כרגע. ננסה שוב כשתהיה רשת.');redraw()});sheet(null)}});

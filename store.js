@@ -18,7 +18,7 @@ let plan=null;try{plan=JSON.parse(get('trip-sheet'))}catch{}if(!SHEET.ok(plan?.x
 async function pull(f){if(!f||f.sha===plan?.sha||seen[f.name]===f.sha)return;try{const r=await api(f.name,{},'application/vnd.github.raw+json');if(!r.ok)return;const x=await r.json();seen[f.name]=f.sha;if(!SHEET.ok(x))return;plan={sha:f.sha,x};set('trip-sheet',JSON.stringify(plan));heard();tell()}catch{}}
 
 /* ---------- the other phone: one encrypted file per phone in a private repository ---------- */
-let repo='',soon,busy=false,again=false,state='',at=+get('trip-sync-at')||0;const seen={};
+let repo='',done=()=>{},soon,busy=false,again=false,state='',at=+get('trip-sync-at')||0;const seen={};
 const token=()=>get('trip-sync')||'';let me=get('trip-phone');if(!me){me=rid();set('trip-phone',me)}
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt());
 const key=()=>crypto.subtle.importKey('raw',un(get('trip-key')),'AES-GCM',false,['encrypt','decrypt']);
@@ -34,10 +34,10 @@ async function sync(){if(!repo||!token()||!get('trip-key'))return;if(busy){again
     await pull(files.find(f=>f.name==='sheet.data'));
     if(get('trip-dirty')||!mine){drop('trip-dirty');const w=await api(me+'.json',{method:'PUT',body:JSON.stringify({message:'sync',content:btoa(await seal(m)),...(mine?{sha:mine.sha}:{})})}).catch(()=>null);
       if(!w?.ok){set('trip-dirty','1');if(w&&(w.status===401||w.status===403||w.status===404&&blank)){say('auth');return}throw 0}}
-    if(bad){say('key');return}at=Date.now();set('trip-sync-at',at);state='';say('ok')}
+    if(bad){say('key');return}at=Date.now();set('trip-sync-at',at);state='';say('ok');done()}
   catch{say('wait')}finally{busy=false;if(again){again=false;soon=setTimeout(sync,1500)}}}
 addEventListener('online',sync);addEventListener('focus',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());setInterval(()=>document.hidden||sync(),60000);
 navigator.storage?.persist?.().catch(()=>{});
-return{put,list,one,sync,on:f=>subs.push(f),plan:()=>plan?.x||null,onPlan:f=>heard=f,get,set,
+return{api,b64,tell,phone:me,all:()=>m,after:f=>done=f,put,list,one,sync,on:f=>subs.push(f),plan:()=>plan?.x||null,onPlan:f=>heard=f,get,set,
   setup(r){repo=r||'';sync()},connect(t){if(t)set('trip-sync',t);else drop('trip-sync');state='';return sync()},
   info:()=>({can:!!repo,on:!!token(),state,at})}})();
