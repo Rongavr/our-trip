@@ -74,7 +74,7 @@ function whole(d,i){const h=T.hotels[d.h],rows=[['קבוע',[d.f,...(T.fixed||[]
 /* ---------- all the days, and what to do before the first one ---------- */
 function schedule(){const at=today().d;sheet('לו״ז הטיול',`<ul class="ls">${T.days.map((d,i)=>d.pre?'':`<li><button class="rw" data-day="${i}" ${d.d===at?'aria-current="date"':''}><i class="n">${i+1-(T.days[0].pre?1:0)}</i><span><b>${bi(d.t)}</b><small>${[nice(d.d),T.hotels[d.h]?.n].filter(Boolean).map(bi).join(', ')}</small></span></button></li>`).join('')}</ul>`);
   const c=$('sb').querySelector('[aria-current]');if(c)$('sb').scrollTop=c.offsetTop-$('sb').offsetTop-120}
-const prep=()=>{const s=new Map(S.list('prep').map(x=>[x.id,x])),l=(T.pre||[]).map((t,i)=>({id:'t'+i,t,done:!!s.get('t'+i)?.done}));for(const x of s.values())if(x.own)l.push(x);return l};
+const prep=()=>{const s=new Map(S.list('prep').map(x=>[x.id,x])),l=(T.pre||[]).map((t,i)=>({id:'t'+i,t,done:!!(s.get('t'+i)?.done??T.predone?.includes(i))}));for(const x of s.values())if(x.own)l.push(x);return l};
 const plan=()=>prep().map(x=>`<li class="${x.done?'been':''}"><button class="rw" role="checkbox" aria-checked="${!!x.done}" data-tick="${esc(x.id)}"><i class="tick">${x.done?ic(CHK):''}</i><span><b>${bi(x.t)}</b></span></button></li>`).join('');
 const ready=()=>sheet('הכנות לטיסה',`<ul class="ls" id="rl">${plan()}</ul><form id="of" class="add"><input id="on" aria-label="מה עוד להכין" placeholder="מה עוד להכין" maxlength="120" autocomplete="off" enterkeyhint="done"><button class="btn">הוספה</button></form>`);
 
