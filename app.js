@@ -160,7 +160,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(d.try){const t=TRY[moment=+d.try];demo=t.w||null;pick='now';segs();tryRow();base=clk.t=t.m;travel=1;leap(t.i);cards();wake()}
   else if(b.id==='eye'){const c=app.classList.toggle('clean');ls('proto-row',c?'':'1');layout()}
   else if(d.copy){try{await navigator.clipboard.writeText(d.copy);say('הועתק: '+d.copy)}catch{say('מספר האישור: '+d.copy)}}
-  else if(b.id==='x')lift(false);else if(d.puz){const p=STORE.puzzle(d.puz);p?PUZZLE.open(p,app,{get:STORE.get,set:STORE.set}):say(STORE.info().on?'התשחץ עוד לא הגיע לטלפון. נדרשת רשת לרגע.':'התשחץ מגיע אחרי שמחברים את הטלפון, במסך ההוצאות.')}
+  else if(b.id==='x')lift(false);else if(d.puz){const p=STORE.puzzle(d.puz);p?PUZZLE.open(p,app,{get:STORE.get,set:STORE.set}):say(STORE.info().on?'התשחץ עוד לא הגיע למכשיר. נדרשת רשת לרגע.':'התשחץ מגיע אחרי שמחברים את המכשיר, במסך ההוצאות.')}
   else if(d.whole)pages.whole(T.days[di],di);else if(d.write)pages.moment();else if(d.prep)pages.ready();else if(d.all)pages.schedule()
   else if(d.day){lift(false);demo=null;moment=-1;tryRow();if(pages.page()!=='day')pages.show('day');leap(+d.day);wake()}
   else if(d.home){if(pages.page()!=='day')pages.show('day');else{demo=null;goHome()}}});

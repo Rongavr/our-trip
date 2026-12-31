@@ -80,10 +80,10 @@ const ready=()=>sheet('הכנות לטיסה',`<ul class="ls" id="rl">${plan()}<
 
 /* ---------- the other phone ---------- */
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'ממש עכשיו':m<60?`לפני ${m} דקות`:m<1440?`לפני ${Math.round(m/60)} שעות`:'ב'+nice(ymd(new Date(t)))};
-function link(){const s=S.info();if(!s.can)return'';const t=!s.on?'הטלפון הזה עוד לא מחובר. מה שנרשם כאן נשמר רק בו.':s.state==='auth'?'מפתח הגישה לא מתקבל. צריך להדביק אותו שוב.':s.state==='key'?'רישום מהטלפון השני לא נפתח. צריך אותה סיסמה בשניהם.':(s.state==='wait'?'אין חיבור כרגע. הרישומים שמורים בטלפון ויעברו כשתהיה רשת.':'מחובר.')+(s.at?' עודכן '+ago(s.at)+'.':'');
+function link(){const s=S.info();if(!s.can)return'';const t=!s.on?'המכשיר הזה עוד לא מחובר. מה שנרשם כאן נשמר רק בו.':s.state==='auth'?'מפתח הגישה לא מתקבל. צריך להדביק אותו שוב.':s.state==='key'?'רישום מהטלפון השני לא נפתח. צריך אותה סיסמה בשניהם.':(s.state==='wait'?'אין חיבור כרגע. הרישומים שמורים כאן ויעברו כשתהיה רשת.':'מחובר.')+(s.at?' עודכן '+ago(s.at)+'.':'');
   const p=S.plan(),bad=p?.skipped||[];
-  return`<h2>הטלפון השני</h2><p>${bi(t)}</p>${p?`<p>${bi('השינוי האחרון מהגיליון נקלט '+ago(p.at)+'.')}</p>`:''}${bad.length?`<p>שורות בגיליון שלא נקלטו: ${bad.slice(0,5).map(b=>bi(b.id)+', '+bi(b.why)).join('. ')}${bad.length>5?`. ועוד ${bad.length-5}`:''}.</p>`:''}<button class="btn wide" data-link="1">${s.on?'החלפת מפתח הגישה':'חיבור הטלפון הזה'}</button>`}
-const linkForm=()=>sheet('חיבור הטלפון',`<form id="lf"><label><span>מפתח גישה</span><input id="lk" type="password" dir="ltr" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label><button class="go">חיבור הטלפון</button></form>`);
+  return`<h2>חיבור בין המכשירים</h2><p>${bi(t)}</p>${p?`<p>${bi('השינוי האחרון מהגיליון נקלט '+ago(p.at)+'.')}</p>`:''}${bad.length?`<p>שורות בגיליון שלא נקלטו: ${bad.slice(0,5).map(b=>bi(b.id)+', '+bi(b.why)).join('. ')}${bad.length>5?`. ועוד ${bad.length-5}`:''}.</p>`:''}<button class="btn wide" data-link="1">${s.on?'החלפת מפתח הגישה':'חיבור המכשיר הזה'}</button>${s.on?'<button class="btn wide" data-copykey="1">העתקת המפתח לאייפד</button>':''}`}
+const linkForm=()=>sheet('חיבור המכשיר',`<form id="lf"><label><span>מפתח גישה</span><input id="lk" type="password" dir="ltr" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label><button class="go">חיבור</button></form>`);
 
 /* ---------- moving between them ---------- */
 const DRAW={places,money,log},app=$('app');
@@ -102,7 +102,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.been){const on=seen().has(d.been);if(!on)open='';S.put('visited',d.been,on?null:{day:now(),who:who()})||say('הסימון לא נשמר.')}
   else if(d.rmplace){if(confirmed(b,'למחוק את המקום?')){sure=false;open='';S.put('places',d.rmplace,null)}}
   else if(d.tick){const x=prep().find(x=>x.id===d.tick);S.put('prep',x.id,{t:x.t,done:!x.done,...(x.own?{own:1}:{})})||say('הסימון לא נשמר.')}
-  else if(d.addplace)placeForm();else if(d.link)linkForm()
+  else if(d.addplace)placeForm();else if(d.link)linkForm();else if(d.copykey)(navigator.clipboard?.writeText(S.get('trip-sync')||'')??Promise.reject()).then(()=>say('הועתק. מדביקים באייפד, ולא בשום מקום אחר.')).catch(()=>say('ההעתקה לא הצליחה.'))
   else if(b.id==='plus')expense();else if(d.ex)expense(d.ex);else if('jr'in d)moment(d.jr);else if(d.rec)rec();else if(b.id==='rs')stop?.()
   else if(d.ecat){E.cat=d.ecat;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
   else if(d.key){const k=d.key;let a=E.amt;if(k==='del')a=a.slice(0,-1);else if(k==='.'?!a.includes('.'):!/\.\d\d$/.test(a)&&a.length<8)a=(a==='0'&&k!=='.'?'':a)+(k==='.'&&!a?'0.':k);E.amt=a;amount();const s=$('amt');s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}
@@ -118,6 +118,6 @@ document.addEventListener('submit',e=>{const id=e.target.id;if(!['pf','jf','rf',
   else if(id==='jf'){const text=$('jt').value.trim();if(!text&&!J.voice)return;if(!S.put('journal',J.id,{text,...(J.voice?{voice:J.voice}:{}),day:$('jday').value||now(),at:J.at||new Date().toISOString(),who:J.who}))return say('לא נשמר, אין מקום פנוי בטלפון.');if(!J.id)S.set('trip-draft','');sheet(null);say('הרגע נשמר ביומן.')}
   else if(id==='of'){const t=$('on').value.trim();if(t&&S.put('prep','',{t,done:false,own:1}))$('on').value=''}
   else if(id==='rf'){const u=num($('ru').value),m=num($('rm').value);if(!u||!m)return say('צריך שני שערים.');S.put('settings','rates',{USD:u,MXN:m})&&say('השערים עודכנו, לרישומים חדשים בלבד.')}
-  else{S.connect($('lk').value.trim()).then(()=>{const s=S.info().state;say(s==='ok'?'הטלפון מחובר.':s==='auth'?'המפתח לא התקבל.':'אין חיבור כרגע. ננסה שוב כשתהיה רשת.');redraw()});sheet(null)}});
+  else{S.connect($('lk').value.trim()).then(()=>{const s=S.info().state;say(s==='ok'?'המכשיר מחובר.':s==='auth'?'המפתח לא התקבל.':'אין חיבור כרגע. ננסה שוב כשתהיה רשת.');redraw()});sheet(null)}});
 S.setup(T.sync);
 return{redraw,show,moment,whole,prep,ready,schedule,page:()=>page}};
