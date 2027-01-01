@@ -44,10 +44,12 @@ const nav=(q,t)=>({href:'https://www.google.com/maps/dir/?api=1&destination='+en
 const stay=(d,i)=>{const h=hotel(d);return h?{h:h.n,p:[[h.i&&'כניסה מ-'+h.i,h.o&&'יציאה עד '+h.o].filter(Boolean).join(', '),h.c&&'אישור: '+h.c,h.t].filter(Boolean).join('. '),b:toHotel(h)}:{h:i>OFF&&i<41+OFF?'הלינה עוד לא נרשמה':i===42+OFF?'ישנים בבית':'לילה בטיסה',p:''}};
 const flight=f=>({h:'טיסה '+f[0],p:[f[3],f[2]&&'אישור: '+f[2]].filter(Boolean).join('. '),b:f[2]?{copy:f[2],t:'העתקת מספר האישור'}:nav('airport','ניווט לשדה התעופה')});
 function now(d,i){const f=FLY[d.d.slice(5)],h=hotel(d),n=d.ev.find(e=>e.m>=base),m=base;
+  // a fixed stop of that hour, such as the car counter or a second flight, comes before everything else
+  const g=(T.now?.[d.d]||[]).find(g=>m>=mm(g.from)&&m<mm(g.to));if(g)return{k:g.k,h:g.h,p:g.p,b:g.copy?{copy:g.copy,t:'העתקת מספר האישור'}:nav(g.q,g.t)};
   if(f&&m<mm(f[1]))return{k:'המראה '+f[1],...flight(f)};
   if(h&&T.days[i-1]?.h!==d.h&&m<1200)return{k:h.i?'היעד הבא, כניסה מ-'+h.i:'היעד הבא',h:h.n,p:d.a?'בדרך: '+d.a:h.a,b:toHotel(h)};
   if(m>=1035)return{h:d.e||'ערב פתוח',p:h?'לינה: '+h.n:'',b:m>=1200||!h?{write:1,t:'כתיבת רגע ביומן'}:toHotel(h)};
-  const p=T.places.filter(p=>d.r.includes(p.r)).sort((a,b)=>(a.p!=='חובה')-(b.p!=='חובה'))[0];
+  const been=new Set(STORE.list('visited').map(v=>v.id)),p=T.places.filter(p=>d.r.includes(p.r)&&!been.has(p.id)).sort((a,b)=>(a.p!=='חובה')-(b.p!=='חובה'))[0];
   return{k:n?`בהמשך: ${n.t} ${hm(n.m)}`:'',h:d.a||d.t,p:p?'מומלץ: '+p.n+(p.d?'. '+p.d:''):'',b:p?nav(p.n+', '+p.r,p.n.length<20?'ניווט ל-'+p.n:'ניווט למקום המומלץ'):h&&toHotel(h)}}
 const VIEW={now:['עכשיו',now],plan:['כל היום',d=>({h:d.a||d.f||d.t,p:[d.a&&d.f,d.e&&'בערב: '+d.e].filter(Boolean).join('. '),b:{whole:1,t:'כל פרטי היום'}})],bed:['המלון',stay],warn:['לשים לב',d=>({h:d.w||'אין משהו מיוחד היום',p:''})]};
 // before the flight the first screen is about getting ready
